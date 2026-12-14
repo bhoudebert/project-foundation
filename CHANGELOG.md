@@ -2,6 +2,11 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.6.0
+
+- Create, export, validate, preview and tag shared engineering presets. Reuse an alias or GitHub source
+  and keep the resolved version in the project. [Preset guide](docs/guides/presets.md).
+
 ## 0.5.0
 
 - Foundation and generated projects use a [Diátaxis](https://diataxis.fr/) documentation index.

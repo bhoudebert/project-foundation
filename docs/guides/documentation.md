@@ -33,5 +33,5 @@ In Foundation itself, register new pages in `docs/nav.json`, run `npm run docs` 
 ---
 **Documentation:** [Start here](../start-here.md) · [Guides](./new-project.md) · [Concepts](../concepts.md) · [Reference](../cli.md) · [Glossary](../glossary.md) · [All pages](../README.md)
 
-← [Start a new project](./new-project.md) · [Add it to a repository you already have](./existing-repository.md) →
+← [Start a new project](./new-project.md) · [Share engineering conventions with a preset](./presets.md) →
 <!-- docs-nav:end -->

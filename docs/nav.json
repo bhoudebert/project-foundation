@@ -8,6 +8,7 @@
     "pages": [
       "docs/guides/new-project.md",
       "docs/guides/documentation.md",
+      "docs/guides/presets.md",
       "docs/guides/existing-repository.md",
       "docs/guides/monorepo.md",
       "docs/guides/keep-up-to-date.md",

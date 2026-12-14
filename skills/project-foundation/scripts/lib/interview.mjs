@@ -112,7 +112,7 @@ const PROFILES = ["node", "java-maven", "java-gradle", "rust", "python", "go", "
  * Builds the answers. `asker` has ask(question, default) and yesNo(question, default); `env` says what is installed.
  * Returns the answers object `init` takes.
  */
-export async function interview(target, asker, { hasNix = false, out = (t) => console.log(t) } = {}) {
+export async function interview(target, asker, { defaults = {}, hasNix = false, out = (t) => console.log(t) } = {}) {
   const seen = detect(target);
   const { ask, yesNo } = asker;
 
@@ -137,7 +137,7 @@ export async function interview(target, asker, { hasNix = false, out = (t) => co
   answers.private = isPrivate;
   answers.codeql = isPrivate
     ? await yesNo("CodeQL code scanning on a private repository needs GitHub Code Security (paid). Do you have it?", false)
-    : await yesNo("Run CodeQL code scanning (free on a public repository)?", true);
+    : await yesNo("Run CodeQL code scanning (free on a public repository)?", defaults.codeql ?? true);
   const maintainer = await ask("Maintainer's GitHub handle?", answers.owner);
   if (maintainer !== answers.owner) answers.maintainer_handle = maintainer.replace(/^@/, "");
 
@@ -160,13 +160,13 @@ export async function interview(target, asker, { hasNix = false, out = (t) => co
     }
   }
 
-  answers.nix = await yesNo("Add a Nix dev shell (flake.nix, direnv)?", hasNix);
-  answers.release_please = await yesNo("Automate releases with release-please?", true);
+  answers.nix = await yesNo("Add a Nix dev shell (flake.nix, direnv)?", defaults.nix ?? hasNix);
+  answers.release_please = await yesNo("Automate releases with release-please?", defaults.release_please ?? true);
   if (!answers.components && answers.profile === "node") {
-    answers.spec_driven = await yesNo("Spec-driven development (openspec and the spec-drift reviewer)?", false);
+    answers.spec_driven = await yesNo("Spec-driven development (openspec and the spec-drift reviewer)?", defaults.spec_driven ?? false);
   }
-  answers.agent_opens_prs = await yesNo("Should agents open pull requests themselves (push a branch, gh pr create)?", true);
-  answers.skill_in_repo = await yesNo("Commit the installed skill into the repository, so every contributor and agent has it?", true);
-  answers.no_attribution = await yesNo("Forbid attribution trailers and generated-by footers in commits?", true);
+  answers.agent_opens_prs = await yesNo("Should agents open pull requests themselves (push a branch, gh pr create)?", defaults.agent_opens_prs ?? true);
+  answers.skill_in_repo = await yesNo("Commit the installed skill into the repository, so every contributor and agent has it?", defaults.skill_in_repo ?? true);
+  answers.no_attribution = await yesNo("Forbid attribution trailers and generated-by footers in commits?", defaults.no_attribution ?? true);
   return answers;
 }

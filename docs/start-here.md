@@ -71,7 +71,7 @@ The full walk-through, with every step checked, is the [quickstart](getting-star
 
 - **Overwrite a file.** One that exists is skipped and listed. `.gitignore` only gains lines it lacks.
 - **Change your git history or settings.** It does not commit, push or touch GitHub; it lists the commands for you to run.
-- **Phone home.** The generator uses no network. No model takes part in writing the files.
+- **Phone home.** Rendering works offline. A remote preset uses Git when selected or refreshed. No model takes part in writing the files.
 - **Hide what it did.** It records its answers and a fingerprint of every file, so a later `upgrade` can tell your edits from its own.
 
 ## Where next

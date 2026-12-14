@@ -89,7 +89,7 @@ component names. [`references/monorepo.md`](../skills/project-foundation/referen
 
 - It never overwrites a file, unless you pass `--force`.
 - It never changes git state: it only reads `git ls-files`, to warn about files git tracks although `.gitignore` ignores them.
-- It never uses the network, and no model takes part in generating files.
+- Rendering needs no model or network. Selecting or refreshing a GitHub preset contacts GitHub.
 - It never changes GitHub settings. It lists the commands, and you run them.
 
 <!-- docs-nav:start -->

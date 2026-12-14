@@ -17,6 +17,7 @@ documents that explain it. Choose the question you need answered.
 | Guide | Use it when |
 | --- | --- |
 | [Organise project documentation](guides/documentation.md) | you need a first index or want to improve existing pages |
+| [Share a preset](guides/presets.md) | teams need common defaults and agent instructions |
 | [Start a new project](guides/new-project.md) | the repository is empty, or nearly |
 | [Add it to a repository you already have](guides/existing-repository.md) | there is history, and you must lose nothing |
 | [Set up a monorepo](guides/monorepo.md) | one repository, several languages |

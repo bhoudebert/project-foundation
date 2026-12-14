@@ -1,0 +1,111 @@
+# Share engineering conventions with a preset
+
+Use a preset when several repositories need the same defaults, instructions or policies.
+Each project keeps a copy in `.project-foundation.json`. A contributor needs no local alias
+or access to the preset repository to work with those files.
+
+## Try it locally
+
+From a parent directory, create a preset next to your project.
+
+```sh
+project-foundation preset init team --target ./standards --yes
+```
+
+Edit `standards/foundation.json`. For example, give agents a documentation rule and
+set a team-wide default for commit headers.
+
+```json
+{
+  "name": "team",
+  "version": "1.0.0",
+  "defaults": { "header_max": 80, "release_please": false },
+  "instructions": "Write project documentation in French. Cite the ticket in each pull request.",
+  "templates": { "SUPPORT.md": "# Support for @@project_name@@\n\nUse the team help desk.\n" }
+}
+```
+
+```sh
+project-foundation preset validate --target ./standards
+project-foundation preset preview --target ./standards
+project-foundation init --preset ./standards --target ./app --dry-run
+```
+
+Check the rendered instructions and support page. Run the last command again without
+`--dry-run` to generate the project. The instruction guides future writing. It does not
+translate existing files or enforce a ticket check in CI.
+
+For an existing Foundation project, preview `project-foundation preset switch ./standards --target ./app`.
+Repeat with `--apply` after review. Explicit answers already recorded in the project take priority.
+Local paths are absolute in the snapshot. Switch to a shared source before distributing the project.
+
+## Start from a project you already like
+
+```sh
+project-foundation preset export team --from ./app --target ./exported
+```
+
+Inspect the proposed defaults. Repeat with `--apply` to create the file. Export reads recorded
+answers only. Add reusable instructions and Markdown manually. Keep customer information and
+credentials out of the preset. Everyone who can read the receiving repository can read the snapshot.
+
+## Release and share
+
+Commit `foundation.json` at the root of a dedicated Git repository. From its clean root, run
+
+```sh
+project-foundation preset release
+project-foundation preset release --apply
+```
+
+The first release creates the annotated local tag `v1.0.0` on your commit. Publish the reviewed commit
+and tag through your normal Git workflow. For a subsequent release, commit your changes on a
+release branch and preview `preset release minor`. With `--apply` this commits the version bump
+and tags it locally. If your team squash-merges, update the version in the PR and run
+`preset release --apply` on the merged commit instead. Never move a published tag.
+
+## Use it in another repository
+
+Replace the example owner and repository with your own. For private repositories configure
+Git HTTPS authentication first. Foundation relies on Git's credential helper.
+
+```sh
+project-foundation preset add team github:acme/standards --org acme
+project-foundation preset list
+project-foundation init --preset team@1.0.0
+```
+
+The alias is optional. You can pass `github:acme/standards` directly. Without a version the
+highest stable release wins. With an organization association, interactive `init` offers the
+preset when the GitHub origin matches. Automated runs should specify the source explicitly.
+
+## Update without repeating the name
+
+From a branch in the project, check and preview the latest release.
+
+```sh
+project-foundation status
+project-foundation status --check-remote
+project-foundation upgrade --preset-only
+project-foundation upgrade --preset-only --apply
+```
+
+Review the Git diff, including the snapshot. An exit code of 1 from the remote status check
+means changes are available. For conflicts, the new snapshot is recorded on apply and the
+proposed content goes beside the local file as `.upstream`. Merge the changes you want, remove the reviewed
+proposal and run an offline `upgrade --apply` to acknowledge it. Review the diff before committing.
+A disabled module's existing files stay in place. Review whether to retire them separately.
+
+Use `upgrade --core-only` for installed templates with the stored preset. Use
+`upgrade --check-remote` to preview both together. A plain `upgrade` never contacts the
+preset source. To change source or intentionally return to an earlier release, use
+`preset switch team@1.0.0` and review before repeating with `--apply`.
+
+See the [command reference](../cli.md) for all supported fields.
+
+<!-- docs-nav:start -->
+---
+**Documentation:** [Start here](../start-here.md) · [Guides](./new-project.md) · [Concepts](../concepts.md) · [Reference](../cli.md) · [Glossary](../glossary.md) · [All pages](../README.md)
+
+← [Organise project documentation](./documentation.md) · [Add it to a repository you already have](./existing-repository.md) →
+<!-- docs-nav:end -->
