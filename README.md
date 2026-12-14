@@ -31,7 +31,7 @@ Claude, Codex, Gemini and Copilot follow it. Git and CI hold them to it.</p>
 
 AI coding assistants read **different files** to learn how your project works, so without shared rules each one guesses how to name
 a branch, word a commit, run the tests, or whether it may change `main`. `project-foundation` gives the repository **one** rulebook,
-`AGENTS.md`, and the guards that make it binding. Share defaults through versioned team presets and choose skills for each repository.
+`AGENTS.md`, and the guards that make it binding. [Require or recommend project settings](docs/guides/presets.md#set-required-and-recommended-answers). Share defaults through versioned team presets and choose skills for each repository.
 
 <p align="center"><img src="docs/images/one-trail.svg" alt="Claude Code, Codex, Gemini CLI and GitHub Copilot each read their own file; every file leads to one AGENTS.md" width="860"></p>
 

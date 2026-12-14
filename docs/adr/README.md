@@ -18,6 +18,7 @@ Why the system is shaped the way it is. New records use
 | [0011](0011-inspection-evidence.md) | Explain repository observations before proposing team rules | proposed |
 | [0012](0012-adoption.md) | Adopt modules without taking ownership of existing files | proposed |
 | [0013](0013-preflight.md) | Separate provisional checks from recorded compliance | proposed |
+| [0014](0014-answer-policies.md) | Check effective answers against preset policies | proposed |
 
 <!-- docs-nav:start -->
 ---

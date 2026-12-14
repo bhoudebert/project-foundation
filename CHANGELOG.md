@@ -2,6 +2,11 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.10.0
+
+- Declare required and recommended answers in a preset. Audit effective values offline and block conflicting writes.
+- Existing presets without answer policies keep their behavior.
+
 ## 0.9.1
 
 - Compare an unmanaged repository with a preset using read-only audit and skill checks.

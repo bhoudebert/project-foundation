@@ -19,18 +19,43 @@ const object = value => value && typeof value === "object" && !Array.isArray(val
 const json = data => JSON.stringify(data, null, 2) + "\n";
 const file = "foundation.json";
 
+function validateFields(fields, label) {
+  for (const [key, value] of Object.entries(fields)) {
+    if (flags.includes(key) && typeof value === "boolean") continue;
+    if (limits.includes(key) && Number.isSafeInteger(value) && value > 0) continue;
+    if (key === "default_branch" && typeof value === "string" && /^[a-zA-Z0-9][\w/-]*$/.test(value)) continue;
+    fail("Unknown or invalid preset " + label + ": " + key);
+  }
+}
+
+export function checkPolicies(data, root) {
+  const result = { required: [], recommended: [] };
+  for (const level of Object.keys(result)) {
+    for (const [key, expected] of Object.entries(data?.policies?.[level] ?? {})) {
+      if (root[key] !== expected) result[level].push(
+        level + " " + key + " = " + JSON.stringify(expected) + ", got " + JSON.stringify(root[key]),
+      );
+    }
+  }
+  return result;
+}
+
 export function validate(data) {
   if (!object(data) || typeof data.name !== "string" || !identifier.test(data.name) ||
       typeof data.version !== "string" || !version.test(data.version)) fail("Expected a preset name and version X.Y.Z");
   for (const key of Object.keys(data)) {
-    if (!["name", "version", "defaults", "instructions", "templates", "catalog", "skills"].includes(key)) fail("Unknown preset key: " + key);
+    if (!["name", "version", "defaults", "instructions", "templates", "catalog", "skills", "policies"].includes(key)) fail("Unknown preset key: " + key);
   }
   if (!object(data.defaults) || !object(data.templates ?? {}) || typeof (data.instructions ?? "") !== "string") fail("Invalid preset fields");
-  for (const [key, value] of Object.entries(data.defaults)) {
-    if (flags.includes(key) && typeof value === "boolean") continue;
-    if (limits.includes(key) && Number.isSafeInteger(value) && value > 0) continue;
-    if (key === "default_branch" && typeof value === "string" && /^[a-zA-Z0-9][\w/-]*$/.test(value)) continue;
-    fail("Unknown or invalid preset default: " + key);
+  validateFields(data.defaults, "default");
+  if (Object.hasOwn(data, "policies") && !object(data.policies)) fail("Invalid preset policies");
+  for (const [level, fields] of Object.entries(data.policies ?? {})) {
+    if (!["required", "recommended"].includes(level) || !object(fields)) fail("Invalid preset policy level: " + level);
+    validateFields(fields, level);
+    for (const key of Object.keys(fields)) {
+      if (level === "recommended" && Object.hasOwn(data.policies.required ?? {}, key)) fail("Duplicate policy: " + key);
+      if (Object.hasOwn(data.defaults, key) && data.defaults[key] !== fields[key]) fail("Policy contradicts preset default: " + key);
+    }
   }
   for (const [dest, text] of Object.entries(data.templates ?? {})) {
     if (!pages.includes(dest) || typeof text !== "string" || !text.trim()) fail("Invalid preset template: " + dest);
@@ -187,7 +212,12 @@ export async function manage(args, values, out, readProject, plan, asker) {
   }
   let files;
   try {
-    files = plan({ ...data.defaults, ...config }, null, { data }).files;
+    const preview = plan({ ...data.defaults, ...config }, null, { data });
+    files = preview.files;
+    if (action === "preview") {
+      const checks = checkPolicies(data, preview.root);
+      for (const line of [...checks.required, ...checks.recommended]) out(line);
+    }
   } catch (error) {
     fail("Preset validation failed: " + error.message);
   }

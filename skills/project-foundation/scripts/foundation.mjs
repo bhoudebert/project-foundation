@@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
 import { adoption, destination, filterAdopted, collisions } from "./lib/adoption.mjs";
 import { describeInspection, inspectRepository, draftAnswers } from "./lib/inspect.mjs";
 import { skillsCommand, reportSkills } from "./lib/catalog.mjs";
-import { describe, manage, refresh, selectPreset, suggestedPreset, validate } from "./lib/presets.mjs";
+import { checkPolicies, describe, manage, refresh, selectPreset, suggestedPreset, validate } from "./lib/presets.mjs";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { tmpdir } from "node:os";
@@ -158,12 +158,18 @@ export function trackedButIgnored(target) {
 
 // ------------------------------------------------------------------------------------------------ init
 
+function policyNotes(preset, root) {
+  const checks = checkPolicies(preset?.data, root);
+  if (checks.required.length) throw new UserError(checks.required.join(", "));
+  return checks.recommended;
+}
+
 export function init({ config, preset, target, modules, dryRun = false, force = false }) {
   const requested = modules ? new Set(modules) : null;
   const overrides = config;
   config = { ...preset?.data.defaults, ...config };
   const { root, files } = plan(config, requested, preset);
-  const report = { created: [], replaced: [], merged: [], skipped: [], notes: [] };
+  const report = { created: [], replaced: [], merged: [], skipped: [], notes: policyNotes(preset, root) };
   const written = {};
   for (const file of files) {
     const dest = path.join(target, file.dest);
@@ -282,7 +288,9 @@ export function upgrade({ target, apply = false, config, preset, mergeDocs = fal
   const overrides = config ?? provenance.overrides ?? provenance.answers;
   const answers = { ...generatedOn, ...preset?.data.defaults, ...overrides };
   const requested = provenance.modules ? new Set(provenance.modules) : null;
-  const files = filterAdopted(plan(answers, provenance.adoption ? null : requested, preset).files, provenance.adoption?.excluded);
+  const planned = plan(answers, provenance.adoption ? null : requested, preset);
+  const notes = policyNotes(preset, planned.root);
+  const files = filterAdopted(planned.files, provenance.adoption?.excluded);
   if (provenance.adoption) {
     for (const file of files) {
       if (!requested.has(file.module) || provenance.adoption.preserved.includes(file.dest)) continue;
@@ -295,7 +303,7 @@ export function upgrade({ target, apply = false, config, preset, mergeDocs = fal
     if (issues.length) throw new UserError(issues.join(", "));
   }
   const bases = mergeDocs ? priorMarkdown(provenance, requested) : new Map();
-  const result = { documents: [], unchanged: [], update: [], conflict: [], edited: [], new: [], missing: [], applied: [], merged: [], notes: [] };
+  const result = { documents: [], unchanged: [], update: [], conflict: [], edited: [], new: [], missing: [], applied: [], merged: [], notes };
   const recordedNow = { ...provenance.files };
   const pending = {};
   for (const file of files) {
