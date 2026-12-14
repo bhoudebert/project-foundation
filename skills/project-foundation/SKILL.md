@@ -20,6 +20,11 @@ Only add `--apply` for requested installations. Show changed sources and get exp
 before passing `--accept-source`. Review the lock and installed files. Never silently install
 recommendations during init or upgrade.
 
+When a project copy is requested but missing, preview `skills add project-foundation`.
+After a preset update, review `skills sync` separately. For independent Markdown edits,
+preview `upgrade --preset-only --merge-docs` before applying. Review the diff and
+handle remaining proposals manually.
+
 ## Shared presets
 
 Use the same CLI for presets. Run the branch check below before writes. For a new preset use

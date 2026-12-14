@@ -296,12 +296,12 @@ describe("what a repository tracks", () => {
     const kept = outputs.get("node");
     assert.doesNotMatch(read(kept, ".gitignore"), /^\.agents\/$/m);
     const agents = read(kept, "AGENTS.md");
-    assert.match(agents, /skill is committed in this repository/);
+    assert.match(agents, /skill in this repository/);
     assert.match(agents, /`chore\/update-project-foundation`/);
     const apart = render({ ...BASE, profile: "node", skill_in_repo: false }, "skill-ignored");
     assert.match(read(apart, ".gitignore"), /^\.agents\/$/m);
     assert.match(read(apart, ".gitignore"), /^\.claude\/skills\/$/m);
-    assert.doesNotMatch(read(apart, "AGENTS.md"), /skill is committed in this repository/);
+    assert.doesNotMatch(read(apart, "AGENTS.md"), /skill in this repository/);
   });
 });
 
@@ -636,7 +636,7 @@ describe("provenance, status and upgrade", () => {
     const config = { ...BASE, profile: "python" };
     init({ config, target });
     const hook = path.join(target, ".githooks/pre-push");
-    writeFileSync(hook, read(target, ".githooks/pre-push").replace("ruff check . && ruff format --check . && pytest", "flake8 . && pytest"));
+    writeFileSync(hook, read(target, ".githooks/pre-push").replace("ruff check --extend-exclude=.agents,.claude . && ruff format --check --extend-exclude=.agents,.claude . && pytest", "flake8 . && pytest"));
     const changed = { ...config, quality_cmd: "flake8 . && pytest" };
     const preview = upgrade({ target, config: changed });
     assert.ok(preview.update.includes("AGENTS.md") && preview.update.includes(".github/workflows/ci.yml"));

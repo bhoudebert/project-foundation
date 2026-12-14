@@ -160,3 +160,24 @@ test("reject a staged source mismatch without importing provider side effects", 
   assert.throws(() => skillsCommand(root, { data: team }, ["sync"], { apply: true }, out, run), /Unexpected skill/);
   for (const file of [lock, path.join(root, ".agents"), path.join(root, "unrelated")]) assert.ok(!existsSync(file));
 });
+
+test("explicit Foundation bootstrap uses the project installer and can link Claude locally", t => {
+  const { root, out } = setup(t);
+  let downloads = 0;
+  const add = apply => skillsCommand(root, undefined, ["add", "project-foundation"], { apply, agent: "claude-code" }, out, (dir, args) => {
+    downloads++;
+    assert.equal(args[3], "bhoudebert/project-foundation");
+    assert.ok(!args.includes("--global"));
+    mkdirSync(path.join(dir, ".agents/skills/project-foundation"), { recursive: true });
+    writeFileSync(path.join(dir, ".agents/skills/project-foundation/SKILL.md"), "# hi\n");
+    save(path.join(dir, "skills-lock.json"), { version: 2, skills: { "project-foundation": {
+      sourceType: "github", source: args[3], computedHash: "93c36952d8843b33e68ae970ebabcc03e1687c9bb0dd1ecaf357060318952f55",
+    } } });
+  });
+  assert.equal(add(false), 0);
+  assert.equal(downloads, 0);
+  assert.equal(add(true), 0);
+  assert.equal(add(true), 0);
+  assert.equal(downloads, 1);
+  assert.equal(realpathSync(path.join(root, ".claude/skills/project-foundation")), path.join(root, ".agents/skills/project-foundation"));
+});

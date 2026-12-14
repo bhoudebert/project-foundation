@@ -2,6 +2,12 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.7.2
+
+- Report the installed Foundation revision from its lock and validate the proposed preset version.
+- Offer verified three-way Markdown merges with `upgrade --merge-docs`.
+- Preview a missing project copy with `skills add project-foundation`. Exclude agent directories from Python Ruff checks.
+
 ## 0.7.1
 
 - Isolate downloads, check project paths with `skills doctor` and support explicit local Claude Code links.

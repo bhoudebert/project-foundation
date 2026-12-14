@@ -9,7 +9,7 @@ them work. Check each one before the first push, because the CI job and the pre-
 | `java-maven` | `./mvnw -B verify` | The Maven wrapper (`mvn wrapper:wrapper`). `verify` runs tests and any bound checks. For lint and format add the `checkstyle` and `spotless` plugins bound to `verify`, so the one command covers them; the `lint_cmd` and `format_*` entries assume those plugins. |
 | `java-gradle` | `./gradlew check` | The Gradle wrapper. `check` runs tests and linters; add `spotless` for formatting. `release_type` is `simple`, which needs a version file release-please can bump (a `version.txt`, or change `release_type`). |
 | `rust` | `cargo fmt --all -- --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test --locked --all-features` | A committed `Cargo.lock` for binaries (`--locked`). `rust-toolchain.toml` pins the channel with rustfmt and clippy. |
-| `python` | `ruff check . && ruff format --check . && pytest` | A `pyproject.toml` with a `dev` extra (`ruff`, `pytest`) so `pip install -e ".[dev]"` works. Pin the version in `.python-version`. Replace ruff with the team's linter if it differs. |
+| `python` | `ruff check --extend-exclude=.agents,.claude . && ruff format --check --extend-exclude=.agents,.claude . && pytest` | A `pyproject.toml` with a `dev` extra (`ruff`, `pytest`) so `pip install -e ".[dev]"` works. Pin the version in `.python-version`. Replace ruff with the team's linter if it differs. |
 | `go` | `test -z "$(gofmt -l .)" && go vet ./... && go test ./...` | A `go.mod`. Add `golangci-lint` later by editing `quality_cmd`. |
 | `other` | none | Everything. The CI job is a placeholder that fails until you replace it, on purpose, so a missing gate is visible. |
 

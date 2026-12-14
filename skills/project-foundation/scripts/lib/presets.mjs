@@ -170,6 +170,11 @@ export async function manage(args, values, out, readProject, plan, asker) {
   if (!existsSync(dest)) fail("Missing " + dest);
   const data = load(readFileSync(dest, "utf8"));
   const config = values.config ? readJson(values.config) : { project_name: "Demo", project_slug: "demo", description: "Demo", owner: "example", repo: "demo", profile: "node" };
+  if (action === "release" && name) {
+    const index = ["major", "minor", "patch"].indexOf(name);
+    if (index < 0) fail("Expected major, minor or patch");
+    data.version = data.version.split(".").map((n, i) => i < index ? n : i === index ? Number(n) + 1 : 0).join(".");
+  }
   let files;
   try {
     files = plan({ ...data.defaults, ...config }, null, { data }).files;
@@ -186,11 +191,6 @@ export async function manage(args, values, out, readProject, plan, asker) {
   }
   if (action !== "release") return 0;
   if (git(dir, "rev-parse", "--show-toplevel") !== dir || git(dir, "status", "--porcelain")) fail("Commit the preset in a clean Git repository at its root first");
-  if (name) {
-    const index = ["major", "minor", "patch"].indexOf(name);
-    if (index < 0) fail("Expected major, minor or patch");
-    data.version = data.version.split(".").map((n, i) => i < index ? n : i === index ? Number(n) + 1 : 0).join(".");
-  }
   const tag = "v" + data.version;
   const previous = git(dir, "tag", "--merged", "HEAD", "--sort=-version:refname", "--list", "v*")
     .split("\n").find(t => version.test(t.slice(1)));
@@ -206,5 +206,6 @@ export async function manage(args, values, out, readProject, plan, asker) {
     git(dir, "commit", "-m", "chore(preset): release " + tag, "--", file);
   }
   git(dir, "tag", "-a", tag, "-m", tag + "\n\n" + notes, "HEAD");
+  out("Created " + tag + " on the current commit. Other branches are unchanged.");
   return 0;
 }

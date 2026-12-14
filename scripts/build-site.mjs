@@ -126,7 +126,7 @@ if (refusedPush.status === 0) throw new Error("the pre-push guard did not refuse
 const up = path.join(tmp, "upgrade");
 const upAnswers = { ...BASE, profile: "python" };
 init({ config: upAnswers, target: up });
-writeFileSync(path.join(up, ".githooks/pre-push"), readFileSync(path.join(up, ".githooks/pre-push"), "utf8").replace("ruff check . && ruff format --check . && pytest", "flake8 . && pytest"));
+writeFileSync(path.join(up, ".githooks/pre-push"), readFileSync(path.join(up, ".githooks/pre-push"), "utf8").replace("ruff check --extend-exclude=.agents,.claude . && ruff format --check --extend-exclude=.agents,.claude . && pytest", "flake8 . && pytest"));
 writeFileSync(path.join(up, "SUPPORT.md"), "# Support\n\nWrite to the maintainer.\n");
 const before = upgrade({ target: up, config: { ...upAnswers, quality_cmd: "flake8 . && pytest" } });
 const states = [

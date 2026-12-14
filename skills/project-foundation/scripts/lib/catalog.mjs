@@ -119,13 +119,17 @@ function inspect(target, item, locks) {
   return { ...item, dir, lock, present, state };
 }
 
-export function inventory(target, preset) {
+export function inventory(target, preset, includeFoundation = false) {
   const project = optional(safePath(target, "foundation.skills.json"));
   const { entries, forbidden } = resolveCatalog(preset?.data, project);
   const locks = optional(safePath(target, "skills-lock.json")).skills ?? {};
   if (!object(locks)) fail("Invalid skills-lock.json");
   safePath(target, ".agents/skills");
   const items = [...entries.values()].map(item => inspect(target, item, locks));
+  if (includeFoundation) items.push(inspect(target, {
+    id: "project-foundation", skill: "project-foundation", source: "bhoudebert/project-foundation",
+    origin: "Foundation", policy: "available",
+  }, locks));
   const violations = [...forbidden].filter(id => Object.hasOwn(locks, id) || existsSync(path.join(target, ".agents", "skills", id)));
   return { items, violations };
 }
@@ -141,7 +145,7 @@ export function reportSkills(target, preset, out) {
     if (["required", "recommended"].includes(item.policy) || item.state === "source changed") out(summary(item));
   }
   for (const id of violations) out("Forbidden skill detected: " + id);
-  if (items.some(i => i.policy === "required" && i.state !== "installed")) out("Preview required installations with skills sync");
+  if (items.some(i => i.policy === "required" && i.state !== "installed")) out("Preview required installations with skills sync. Review sources before skills sync --apply.");
   return violations.length || items.some(i => i.state === "source changed" || (i.policy === "required" && i.state !== "installed")) ? 1 : 0;
 }
 
@@ -155,7 +159,8 @@ function install(target, args) {
 }
 
 export function skillsCommand(target, preset, [action = "catalog", ...names], options, out, run = install) {
-  const { items, violations } = inventory(target, preset);
+  const includeFoundation = ["add", "info"].includes(action) && names.includes("project-foundation");
+  const { items, violations } = inventory(target, preset, includeFoundation);
   checkAgent(options.agent);
   if (action === "doctor") {
     if (names.length) fail("Unexpected skill IDs");
@@ -220,7 +225,7 @@ export function skillsCommand(target, preset, [action = "catalog", ...names], op
         entry.sourceType === "github" && entry.source === item.source && (entry.skillName ?? item.id) === item.skill &&
         (!pin || entry.commit === pin) && clean(folder, entry));
       if (link) linkClaude(target, item.id);
-      if (inventory(target, preset).items.find(i => i.id === item.id)?.state !== "installed") fail("Installation not confirmed: " + item.id);
+      if (inventory(target, preset, includeFoundation).items.find(i => i.id === item.id)?.state !== "installed") fail("Installation not confirmed: " + item.id);
     }
   }
   return violations.length ? 1 : 0;

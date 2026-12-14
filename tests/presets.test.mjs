@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { main, PROVENANCE } from "../skills/project-foundation/scripts/foundation.mjs";
+import { skillSourceSha, main, PROVENANCE } from "../skills/project-foundation/scripts/foundation.mjs";
 import { validate } from "../skills/project-foundation/scripts/lib/presets.mjs";
 
 const read = file => readFileSync(file, "utf8");
@@ -53,6 +53,9 @@ test("release, pin, clone without aliases, preview and upgrade through a local G
   const first = git("rev-parse", "HEAD");
   write(manifest, { ...data, defaults: { body_max: 123 }, instructions: "Review linked tickets." });
   git("commit", "-qam", "new instructions");
+  await preset("release", "minor");
+  assert.ok(logs.includes("team@1.1.0 validated"));
+  assert.equal(git("tag"), "v1.0.0");
   await preset("release", "minor", "--apply");
   assert.equal(git("tag"), "v1.0.0\nv1.1.0");
   Object.assign(process.env, {
@@ -135,4 +138,65 @@ test("organization suggestions follow origin only during setup and a local sourc
   assert.equal(record().answers.body_max, 130);
   assert.equal(record().preset.source, source);
   await assert.rejects(run("upgrade", "--target", project, "--check-remote"), /Missing/);
+});
+
+test("installed provenance never falls back to the enclosing project HEAD", async t => {
+  const { source, run, git } = setup(t);
+  await run("preset", "init", "team", "--target", source);
+  git("init", "-q");
+  git("-c", "user.name=Test", "-c", "user.email=t@example.org", "commit", "--allow-empty", "-qm", "consumer");
+  const dir = path.join(source, ".agents/skills/project-foundation");
+  mkdirSync(dir, { recursive: true });
+  assert.equal(skillSourceSha(dir), null);
+  const commit = "a".repeat(40);
+  write(path.join(source, "skills-lock.json"), { skills: { "project-foundation": { source: "bhoudebert/project-foundation", commit } } });
+  assert.equal(skillSourceSha(dir), commit);
+});
+
+test("verified Markdown merges preserve edits, preview safely and defer overlaps", async t => {
+  const { source, project, manifest, config, run, logs } = setup(t);
+  await run("preset", "init", "team", "--target", source);
+  const data = JSON.parse(read(manifest));
+  const publish = (version, policy) => write(manifest, { ...data, version, instructions: "Team " + version,
+    templates: { "SECURITY.md": "# Security\n\nContact TBD\n\n## Policy\n\n" + policy + "\n" } });
+  publish("1.0.0", "Old");
+  await run("init", "--preset", source, "--target", project, "--config", config);
+  assert.ok(logs.some(l => l.includes("skills add project-foundation")));
+  const page = path.join(project, "SECURITY.md");
+  const agents = path.join(project, "AGENTS.md");
+  writeFileSync(agents, "Local rules\n\n" + read(agents));
+  const local = read(page).replace("TBD", "team");
+  writeFileSync(page, local);
+  publish("1.1.0", "New");
+  const upgrade = (...args) => run("upgrade", "--target", project, "--preset-only", "--merge-docs", ...args);
+  assert.equal(await upgrade(), 0);
+  assert.equal(read(page), local);
+  assert.equal(await upgrade("--apply"), 0);
+  assert.equal(read(page), local.replace("Old", "New"));
+  assert.match(read(agents), /^Local rules[\s\S]*Team 1\.1\.0/);
+  assert.equal(existsSync(page + ".upstream"), false);
+  assert.equal(await upgrade("--apply"), 0);
+  writeFileSync(page, local.replace("Old", "Private"));
+  publish("1.2.0", "Public");
+  assert.equal(await upgrade("--apply"), 1);
+  assert.match(read(page), /Private/);
+  assert.match(read(page + ".upstream"), /Public/);
+});
+
+test("a mismatched base hash prevents even a disjoint Markdown merge", async t => {
+  const { source, project, manifest, config, run, record } = setup(t);
+  await run("preset", "init", "team", "--target", source);
+  const data = JSON.parse(read(manifest));
+  write(manifest, { ...data, instructions: "Original" });
+  await run("init", "--preset", source, "--target", project, "--config", config);
+  const page = path.join(project, "AGENTS.md");
+  const local = "My rules\n" + read(page);
+  writeFileSync(page, local);
+  const snapshot = record();
+  snapshot.files["AGENTS.md"] = "0".repeat(64);
+  write(path.join(project, PROVENANCE), snapshot);
+  write(manifest, { ...data, version: "1.1.0", instructions: "Updated" });
+  assert.equal(await run("upgrade", "--target", project, "--preset-only", "--merge-docs", "--apply"), 1);
+  assert.equal(read(page), local);
+  assert.match(read(page + ".upstream"), /Updated/);
 });

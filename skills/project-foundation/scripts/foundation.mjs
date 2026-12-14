@@ -15,7 +15,8 @@ import { execFileSync } from "node:child_process";
 import { skillsCommand, reportSkills } from "./lib/catalog.mjs";
 import { describe, manage, refresh, selectPreset, suggestedPreset, validate } from "./lib/presets.mjs";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { mkdtempSync, rmSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -36,10 +37,21 @@ export function skillVersion() {
   return existsSync(file) ? readFileSync(file, "utf8").trim() : "unknown";
 }
 
-/** The commit of the checkout the skill runs from, when it runs from one (a copy installed by `skills` has none). */
-export function skillSourceSha() {
+/** Installed copies belong to the consumer checkout. Only trust their own lock entry. */
+export function skillSourceSha(skill = SKILL) {
   try {
-    return execFileSync("git", ["-C", SKILL, "rev-parse", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const parent = path.resolve(skill, "../../..");
+    if (skill === path.join(parent, ".agents/skills/project-foundation")) {
+      const entry = readJson(path.join(parent, "skills-lock.json")).skills["project-foundation"];
+      return entry.source === "bhoudebert/project-foundation" && /^[a-f0-9]{40}$/.test(entry.commit) ? entry.commit : null;
+    }
+    const root = path.resolve(skill, "../..");
+    if (skill !== path.join(root, "skills/project-foundation") || !existsSync(path.join(root, ".git"))) return null;
+    if (readJson(path.join(root, "package.json")).name !== "project-foundation") return null;
+    const git = (...args) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    if (git("rev-parse", "--show-toplevel") !== root) return null;
+    git("ls-files", "--error-unmatch", "skills/project-foundation/scripts/foundation.mjs");
+    return git("rev-parse", "HEAD");
   } catch {
     return null;
   }
@@ -216,20 +228,46 @@ const readProvenance = (target) => {
   return readJson(file);
 };
 
+function priorMarkdown(provenance, requested) {
+  try {
+    const { files } = plan(provenance.answers, requested, provenance.preset);
+    return new Map(files.filter(f => f.dest.endsWith(".md")).map(f => [f.dest, f.text]));
+  } catch {
+    // Older answers may not render with the installed engine. Never guess a base.
+    return new Map();
+  }
+}
+
+function mergeDocument(base, local, incoming) {
+  const dir = mkdtempSync(path.join(tmpdir(), "foundation-merge-"));
+  try {
+    for (const [name, text] of Object.entries({ base, local, incoming })) writeFileSync(path.join(dir, name), text);
+    return execFileSync("git", ["merge-file", "-p", "local", "base", "incoming"], {
+      cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
+    });
+  } catch {
+    return null;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /**
  * Compares the files recorded at init with the current templates, rendered with the same answers.
  * update: the file is as generated and the template changed, so it is safe to apply.
  * conflict: edited here and changed upstream. edited: edited here only, kept. new: a file the templates now produce.
  */
-export function upgrade({ target, apply = false, config, preset }) {
+export function upgrade({ target, apply = false, config, preset, mergeDocs = false }) {
   const provenance = readProvenance(target);
   // A repository generated before the date was recorded: the day it was generated is the date its records carry.
   const generatedOn = provenance.generatedAt ? { today: provenance.generatedAt.slice(0, 10), year: provenance.generatedAt.slice(0, 4) } : {};
   preset ??= provenance.preset;
   const overrides = config ?? provenance.overrides ?? provenance.answers;
   const answers = { ...generatedOn, ...preset?.data.defaults, ...overrides };
-  const { files } = plan(answers, provenance.modules ? new Set(provenance.modules) : null, preset);
-  const result = { unchanged: [], update: [], conflict: [], edited: [], new: [], missing: [], applied: [], merged: [], notes: [] };
+  const requested = provenance.modules ? new Set(provenance.modules) : null;
+  const { files } = plan(answers, requested, preset);
+  const bases = mergeDocs && provenance.preset ? priorMarkdown(provenance, requested) : new Map();
+  const result = { documents: [], unchanged: [], update: [], conflict: [], edited: [], new: [], missing: [], applied: [], merged: [], notes: [] };
   const recordedNow = { ...provenance.files };
   const pending = {};
   for (const file of files) {
@@ -272,7 +310,8 @@ export function upgrade({ target, apply = false, config, preset }) {
       result.missing.push(file.dest);
       continue;
     }
-    const local = sha256(readFileSync(dest, "utf8"));
+    const bytes = readFileSync(dest);
+    const local = sha256(bytes);
     if (local === next && (preset || local === recorded)) {
       recordedNow[file.dest] = next;
       result.unchanged.push(file.dest);
@@ -282,6 +321,16 @@ export function upgrade({ target, apply = false, config, preset }) {
       if (apply) writeNew(dest, file, recordedNow, next, result);
     } else if (next === recorded) result.edited.push(file.dest);
     else {
+      const base = bases.get(file.dest);
+      if (base !== undefined && sha256(base) === recorded && !proposal && !existsSync(dest + ".upstream") &&
+          bytes.equals(Buffer.from(bytes.toString())) && !bytes.includes(0)) {
+        const merged = mergeDocument(base, bytes, file.text);
+        if (merged !== null) {
+          result.documents.push(file.dest);
+          if (apply) writeNew(dest, { ...file, text: merged }, recordedNow, next, result);
+          continue;
+        }
+      }
       result.conflict.push(file.dest);
       if (preset) pending[file.dest] = next;
       if (apply) {
@@ -329,6 +378,12 @@ export function status(target) {
 
 // ------------------------------------------------------------------------------------------------ cli
 
+function foundationHint(target, answers, out) {
+  if ((answers.skill_in_repo ?? true) && !existsSync(path.join(target, ".agents/skills/project-foundation/SKILL.md"))) {
+    out("Project copy missing. Preview with skills add project-foundation (optionally --agent claude-code). Review before --apply.");
+  }
+}
+
 const USAGE = `Usage: project-foundation <command> [options]   (or: node foundation.mjs <command>)
 
   skills    doctor | catalog | info <id> | check | add <id>... [--apply] | sync [--apply] [--agent <name>]
@@ -337,7 +392,8 @@ const USAGE = `Usage: project-foundation <command> [options]   (or: node foundat
             --target <directory> selects the preset or project. Export and release preview until --apply.
   init      --preset <alias|./path|github:owner/repo>[@X.Y.Z]
   status    --check-remote to check the recorded preset source
-  upgrade   --check-remote | --preset-only | --core-only (offline by default)
+  upgrade   --merge-docs attempts a three-way merge of preset Markdown with a verified base
+            --check-remote | --preset-only | --core-only (offline by default)
   init      look at the repository, ask what cannot be seen, generate the files
               --config <answers.json>  skip the questions and use these answers
               --dry-run                list what would be written, write nothing
@@ -383,6 +439,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
       from: { type: "string" },
       "check-remote": { type: "boolean" },
       "core-only": { type: "boolean" },
+      "merge-docs": { type: "boolean" },
       "preset-only": { type: "boolean" },
       config: { type: "string" },
       target: { type: "string" },
@@ -401,6 +458,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
   const switching = command === "preset" && positionals[0] === "switch";
   const check = values["check-remote"] || values["preset-only"];
   if (switching && positionals.length !== 2) throw new UserError("Expected preset switch <source>");
+  if (values["merge-docs"] && command !== "upgrade") throw new UserError("--merge-docs is for upgrade");
   if (values["preset-only"] && command !== "upgrade") throw new UserError("--preset-only is for upgrade");
   if (values["core-only"] && command !== "upgrade") throw new UserError("--core-only is for upgrade");
   if (values["check-remote"] && !["upgrade", "status"].includes(command)) throw new UserError("--check-remote is for status or upgrade");
@@ -477,6 +535,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
         dryRun: values["dry-run"],
         force: values.force,
       });
+      foundationHint(target, { ...preset?.data.defaults, ...config }, out);
       const verb = values["dry-run"] ? "would be " : "";
       printList(out, `${verb}created`, report.created);
       printList(out, `${verb}replaced`, report.replaced);
@@ -520,8 +579,10 @@ export async function main(argv, out = console.log, input = process.stdin) {
           if (Object.hasOwn(overrides, key)) out("Project override retained: " + key + "=" + overrides[key]);
         }
       }
-      reportSkills(target, preset, out);
-      const r = upgrade({ target, apply: values.apply, config, preset });
+      const skillNotes = [];
+      reportSkills(target, preset, line => skillNotes.push(line));
+      const r = upgrade({ target, apply: values.apply, config, preset, mergeDocs: values["merge-docs"] });
+      printList(out, values.apply ? "merged independent documentation edits" : "can merge independent documentation edits", r.documents);
       printList(out, values.apply ? "updated from the templates" : "can be updated from the templates (--apply)", r.update);
       printList(out, values.apply ? "created from the templates" : "new in the templates (--apply)", r.new);
       printList(out, `changed in the templates and edited here${values.apply ? " (the template is next to it as <file>.upstream)" : ""}`, r.conflict);
@@ -529,7 +590,9 @@ export async function main(argv, out = console.log, input = process.stdin) {
       printList(out, "recorded at init but deleted here", r.missing);
       printList(out, values.apply ? "gained the lines they lacked (yours are kept)" : "lack lines the templates now have (--apply adds them)", r.merged);
       for (const note of r.notes) out(`note: ${note}`);
-      if (!changed && !r.update.length && !r.new.length && !r.conflict.length && !r.merged.length) out("nothing to upgrade: the generated files match the templates");
+      if (!changed && !r.documents.length && !r.update.length && !r.new.length && !r.conflict.length && !r.merged.length) out("nothing to upgrade: the generated files match the templates");
+      for (const line of skillNotes) out(line);
+      foundationHint(target, { ...preset?.data.defaults, ...(config ?? current.overrides ?? current.answers) }, out);
       return r.conflict.length ? 1 : 0;
     }
     case "badges": {
@@ -557,7 +620,8 @@ export async function main(argv, out = console.log, input = process.stdin) {
     case "status": {
       const target = path.resolve(values.target ?? ".");
       const s = status(target);
-      const { preset, pendingPresetFiles } = readProvenance(target);
+      const { preset, pendingPresetFiles, answers } = readProvenance(target);
+      foundationHint(target, answers, out);
       const presetConflicts = Object.keys(pendingPresetFiles ?? {});
       if (preset) out("Recorded preset: " + describe(preset));
       if (presetConflicts?.length) out("Preset changes pending review: " + presetConflicts.join(", "));
