@@ -9,6 +9,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { social } from "../site/src/social.mjs";
 import { stripTags } from "./docs.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -68,14 +69,6 @@ const page = (lines) => `<!doctype html><meta charset="utf-8"><style>
 </style><pre>${lines.join("\n")}</pre>`;
 
 // ------------------------------------------------------------------------------------------------ the social preview
-const markSvg = readFileSync(path.join(OUT, "logo-dark.svg"), "utf8").replace(/<\?xml[^>]*>/, "").replace(/width="64" height="64"/, 'width="220" height="220"');
-const social = `<!doctype html><meta charset="utf-8"><style>
-  html,body{margin:0;width:1280px;height:640px;background:#0b0c0e;color:#eef0f3;font-family:"STIX Two Text","Iowan Old Style","Palatino Linotype",Georgia,"Times New Roman",serif}
-  .card{display:flex;align-items:center;gap:56px;padding:0 96px;height:640px}
-  h1{margin:0;font-weight:400;font-size:84px;letter-spacing:-0.026em;line-height:1.05}
-  p{margin:20px 0 0;font-size:36px;line-height:1.25;color:#a8aebb;max-width:640px}
-</style><div class="card">${markSvg}<div><h1>project-foundation</h1><p>One rules file for every coding agent. Git and CI hold them to it.</p></div></div>`;
-
 const tmp = mkdtempSync(path.join(os.tmpdir(), "images-"));
 {
   const file = path.join(tmp, "social-preview.html");

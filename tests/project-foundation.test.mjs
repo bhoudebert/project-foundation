@@ -1002,16 +1002,23 @@ describe("the site", () => {
     const site = path.join(SKILL, "..", "..", "site");
     const html = readFileSync(path.join(site, "index.html"), "utf8");
     assert.doesNotMatch(html, /\{\{[A-Z_]+\}\}/, "no placeholder is left");
-    const slip = Number(/You hold (\d+) files/.exec(html)?.[1]);
+    const slip = Number(/Start with (\d+) files/.exec(html)?.[1]);
     const demo = Number(/data-total>(\d+)</.exec(html)?.[1]);
     const shown = (html.match(/class="tree-file"/g) ?? []).length;
-    assert.ok(slip > 30, "the itinerary names the real count");
-    assert.deepEqual([demo, shown], [slip, slip], "the itinerary, the counter and the tree agree");
+    assert.ok(slip > 30, "the demo introduction names the real count");
+    assert.deepEqual([demo, shown], [slip, slip], "the demo introduction, the counter and the tree agree");
     const created = slip;
     // What looks like output is output: the refusals are the hooks' own words.
     assert.match(html, /you are on main\. Create a branch first/);
     assert.match(html, /refusing to push to main\. Push a branch and open a pull request/);
-    assert.match(html, /<h1 class="statement">[\s\S]*One rules file\.[\s\S]*Every agent follows it\./);
+    assert.match(html, /<h1>One foundation\.[\s\S]*Every AI agent\./);
+    const catalog = JSON.parse(readFileSync(path.join(SKILL, "assets/catalog.json"), "utf8")).skills;
+    const skillsPage = readFileSync(path.join(site, "docs/skills.html"), "utf8");
+    for (const id of Object.keys(catalog)) {
+      assert.ok(html.includes(`href="docs/skills.html#${id}"`));
+      assert.ok(skillsPage.includes(`id="${id}"`));
+    }
+    assert.doesNotMatch(html, /line-of-ants|portrait-of-an-ant/);
     assert.doesNotMatch(html, /portrait-of-an-ant-profile-view\.jpg[\s\S]*Nepal/, "no picture of people");
     for (const image of html.match(/assets\/[\w.-]+\.jpg/g) ?? []) assert.ok(existsSync(path.join(site, image)), `${image} exists`);
     const data = JSON.parse(readFileSync(path.join(site, "data.json"), "utf8"));
@@ -1067,7 +1074,7 @@ describe("the documentation", () => {
     }
     const start = readFileSync(path.join(site, "docs/start-here.html"), "utf8");
     assert.match(start, /aria-current="page"[^>]*>Start here</, "the sidebar marks the current page");
-    assert.match(start, /Think of ants/);
+    assert.match(start, /One file holds the rules/);
     assert.match(start, /class="toc"/, "an \"on this page\" list");
     assert.match(start, /<span>Next<\/span>Quickstart|<span>Next<\/span>Getting started/, "a next link");
     const landing = readFileSync(path.join(site, "index.html"), "utf8");

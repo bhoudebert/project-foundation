@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" role="img" aria-labelledby="t d">
-<title id="t">One trail for every agent</title>
+<title id="t">One rules file for every agent</title>
 <desc id="d">Claude Code, Codex, Gemini CLI and GitHub Copilot each read their own file, and every file leads to AGENTS.md.</desc>
 <rect width="960" height="480" fill="#eef0f3"/>
 <rect x="40" y="56" width="360" height="64" fill="#fff"/>
