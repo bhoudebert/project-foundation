@@ -19,6 +19,7 @@ Why the system is shaped the way it is. New records use
 | [0012](0012-adoption.md) | Adopt modules without taking ownership of existing files | proposed |
 | [0013](0013-preflight.md) | Separate provisional checks from recorded compliance | proposed |
 | [0014](0014-answer-policies.md) | Check effective answers against preset policies | proposed |
+| [0015](0015-preset-profiles.md) | Select one named profile within a preset | proposed |
 
 <!-- docs-nav:start -->
 ---
