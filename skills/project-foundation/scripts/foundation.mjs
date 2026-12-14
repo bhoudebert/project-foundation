@@ -579,6 +579,8 @@ export async function main(argv, out = console.log, input = process.stdin) {
           if (Object.hasOwn(overrides, key)) out("Project override retained: " + key + "=" + overrides[key]);
         }
       }
+      const skillNotes = [];
+      reportSkills(target, preset, line => skillNotes.push(line));
       const r = upgrade({ target, apply: values.apply, config, preset, mergeDocs: values["merge-docs"] });
       printList(out, values.apply ? "merged independent documentation edits" : "can merge independent documentation edits", r.documents);
       printList(out, values.apply ? "updated from the templates" : "can be updated from the templates (--apply)", r.update);
@@ -589,7 +591,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
       printList(out, values.apply ? "gained the lines they lacked (yours are kept)" : "lack lines the templates now have (--apply adds them)", r.merged);
       for (const note of r.notes) out(`note: ${note}`);
       if (!changed && !r.documents.length && !r.update.length && !r.new.length && !r.conflict.length && !r.merged.length) out("nothing to upgrade: the generated files match the templates");
-      reportSkills(target, preset, out);
+      for (const line of skillNotes) out(line);
       foundationHint(target, { ...preset?.data.defaults, ...(config ?? current.overrides ?? current.answers) }, out);
       return r.conflict.length ? 1 : 0;
     }
