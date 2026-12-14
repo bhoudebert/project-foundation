@@ -5,8 +5,6 @@ when it would be used. An idea that cannot be described in those terms is not re
 
 ## Next
 
-- **Reuse an existing quality command.** When adopting a repository, let teams keep a working
-  check such as `make check` across CI, hooks and agent instructions, including unrecognized stacks.
 - **More stack profiles.** Evaluate .NET, PHP with Composer and Ruby with Bundler for teams
   starting projects. Check detection, installation, test commands, CI and dependency updates
   against a working example for each profile.

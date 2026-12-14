@@ -3,6 +3,68 @@
 **Use this when** the repository has history, files and maybe its own CONTRIBUTING, CI or hooks. You want the shared rules without
 losing anything.
 
+## Adopt a few modules at a time
+
+Start on a dedicated branch in an existing repository. Inspect it and preview
+the likely changes. Use `list` to see module names.
+
+```sh
+project-foundation inspect
+project-foundation list
+project-foundation adopt --modules agent-instructions,decisions
+```
+
+For a precise preview, provide the real project identity and reviewed commands.
+Here is an example `answers.json` for a project that already uses Make.
+
+```json
+{
+  "profile": "other",
+  "project_name": "Billing",
+  "project_slug": "billing",
+  "owner": "example",
+  "repo": "billing",
+  "description": "Invoice processing",
+  "quality_cmd": "make check"
+}
+```
+
+Review the command before using it. It may run in generated hooks and CI.
+For a team preset, add `--preset ../standards` to both commands on first adoption.
+
+```sh
+project-foundation adopt --config answers.json --modules agent-instructions,decisions
+project-foundation adopt --config answers.json --modules agent-instructions,decisions --apply
+project-foundation audit
+```
+
+Review the Git diff and the new `.project-foundation.json`. Existing files stay
+project-owned, even when identical to the template. An existing AGENTS.md will
+not gain new team instructions automatically. Compare it with the preset, merge
+the relevant rules manually or document a deliberate exception. For example,
+if AGENTS.md differs and the team has reviewed the local policy, run:
+
+```sh
+project-foundation adopt --modules agent-instructions --accept 'AGENTS.md=Reviewed local policy' --apply
+project-foundation audit --json
+```
+
+An exception expires when either the local content or the expected template
+changes. Missing files and skill violations need separate attention. Use
+`skills sync` to preview required installations. With a recorded preset,
+`audit --check-remote` checks for new versions. Ordinary audits work offline.
+
+To add CI later, preview `adopt --modules ci,hooks` and repeat with `--apply`.
+Generated CI uses the commit check scripts from hooks. Review the workflows
+before pushing. Adoption leaves Git settings alone. The community module
+only generates a license if you explicitly select MIT. Use `upgrade` for
+subsequent template or configuration changes.
+
+## Alternative workflow with init
+
+For the full initial setup, follow the steps below. Repositories already
+created with init can use audit and upgrade directly.
+
 ## What is guaranteed
 
 - An existing file is **never overwritten**. It is skipped and listed, so you can merge by hand.

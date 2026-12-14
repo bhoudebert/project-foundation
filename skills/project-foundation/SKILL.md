@@ -1,6 +1,6 @@
 ---
 name: project-foundation
-description: Bootstrap or retrofit a repository with a complete, agent-compatible engineering foundation, for one project or a monorepo mixing stacks (Rust, Python, Node, Java, Go...). Generates one AGENTS.md that Claude Code, Codex, Gemini CLI and GitHub Copilot all follow (with the thin CLAUDE.md, GEMINI.md and Copilot files that point to it), CONTRIBUTING with the idea-to-release workflow drawing, an ADR folder, PR and issue templates, tool-neutral Conventional Commits git hooks, CI with one required check, CodeQL, Dependabot, release-please, and an optional spec-driven module. Use this to browse, recommend, add or sync project skills and manage team catalogues. Use this to inspect existing repositories, extract team conventions without initializing the source, or author, release, select and update shared Foundation presets. Use this whenever the user starts a new project or repo, says "set up the repo", "bootstrap the project", "add CONTRIBUTING / AGENTS.md / CI / ADRs / hooks / templates", "make this repo agent-friendly or ready for AI agents", "same setup as agentRide", or wants the same working agreements across Java, Node, Rust, Python or Go projects, even if they only name one of those pieces.
+description: Bootstrap or retrofit a repository with a complete, agent-compatible engineering foundation, for one project or a monorepo mixing stacks (Rust, Python, Node, Java, Go...). Generates one AGENTS.md that Claude Code, Codex, Gemini CLI and GitHub Copilot all follow (with the thin CLAUDE.md, GEMINI.md and Copilot files that point to it), CONTRIBUTING with the idea-to-release workflow drawing, an ADR folder, PR and issue templates, tool-neutral Conventional Commits git hooks, CI with one required check, CodeQL, Dependabot, release-please, and an optional spec-driven module. Use this to browse, recommend, add or sync project skills and manage team catalogues. Use this to adopt selected modules in existing repositories, audit drift against team presets, extract team conventions without initializing the source, or author, release, select and update shared Foundation presets. Use this whenever the user starts a new project or repo, says "set up the repo", "bootstrap the project", "add CONTRIBUTING / AGENTS.md / CI / ADRs / hooks / templates", "make this repo agent-friendly or ready for AI agents", "same setup as agentRide", or wants the same working agreements across Java, Node, Rust, Python or Go projects, even if they only name one of those pieces.
 ---
 
 # Project foundation
@@ -26,6 +26,22 @@ Check the lock diff. Run template upgrades separately. After a preset update, re
 preview `upgrade --merge-docs` (add `--preset-only` for a preset refresh) before applying.
 Review the diff, resolve any markers in the proposal, then remove the reviewed sidecar
 and run `upgrade --apply` again to acknowledge the resolution.
+
+## Adopt or audit a repository
+
+For gradual adoption, inspect first. Preview `adopt --modules <list> --json`.
+Use a reviewed init answers file for the accurate preview. Confirm the repository identity,
+scope and trusted quality command. Never automatically execute or copy inferred commands.
+Add `--preset <source>` for a requested team preset on first adoption. Show files to create,
+preserve and review, including existing CI and agent policy. Follow branch rules before writing.
+Use `--config <file> --modules <list> --apply` only for requested changes. Add later modules
+without repeating the preset. Keep Git settings, plugins and skill installations separate.
+
+For an audit alone, run `audit --json` and stop after reporting actionable differences,
+explicit exceptions, overrides, and suggestions. Use `--check-remote` only for a requested
+freshness check. Exit 1 means findings. Never silently waive drift. For a reviewed exception
+in an adopted project use `adopt --modules <list> --accept 'path=reason' --apply` and audit again.
+Projects initialized with init use upgrade for changes. See the existing repository guide.
 
 ## Learn from an existing project
 
@@ -98,7 +114,7 @@ and direnv) when the user uses Nix: it is off by default.
 
 ### 0. Start on a branch
 
-Before this skill writes anything (`init`, `upgrade --apply`, `badges --apply`, or a hand edit of a generated file), run
+Before this skill writes anything (`init`, `adopt --apply`, `upgrade --apply`, `badges --apply`, or a hand edit of a generated file), run
 `git branch --show-current` in the target repository. On the default branch, create a branch first (`chore/…`, `docs/…`),
 without asking, and say which; on another branch, ask once whether it is the right place. Then work, and when done push the
 branch and open a pull request unless the user asked to stop earlier. Never commit to the default branch. A brand-new

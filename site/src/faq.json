@@ -4,6 +4,10 @@
     "a": "By default, setup skips existing files and adds missing ignore rules. During upgrades, you can opt into Markdown merges with <code>--merge-docs</code>. If edits overlap, Foundation keeps your file and writes a separate proposal for review."
   },
   {
+    "q": "Can we start with just part of Foundation?",
+    "a": "Yes. Preview selected modules with <code>adopt</code>. Keep existing files under your control and use <code>audit</code> to review differences as team standards evolve. <a href=\"docs/guides/existing-repository.html\">Adopt Foundation gradually →</a>"
+  },
+  {
     "q": "Which agents does it support?",
     "a": "Codex and Copilot read <code>AGENTS.md</code>. Claude Code and Gemini CLI import it with one line. Copilot code review gets a short digest. Any other agent can point at <code>AGENTS.md</code> the same way."
   },

@@ -10,6 +10,14 @@ the template hash. The docs builder reads the bundled JSON directly. The install
 the checkout and imports verified files only. See [ADR 0006](adr/0006-skills.md) and
 [ADR 0007](adr/0007-project-skills.md).
 
+## Adoption and audits
+
+`scripts/lib/adoption.mjs` consumes the same rendered plan as init. A separate
+list of preserved paths prevents upgrades from taking over project files, including
+append-only files. Accepted differences store digests and reasons. Audit compares
+the current plan and repository without applying changes. A digest covers bytes,
+or the link text for a symbolic link. See [ADR 0012](adr/0012-adoption.md).
+
 ## Local inspection
 
 `scripts/lib/inspect.mjs` collects local evidence separately from the interactive
