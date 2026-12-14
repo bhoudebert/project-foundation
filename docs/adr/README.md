@@ -14,6 +14,7 @@ Why the system is shaped the way it is. New records use
 | [0007](0007-project-skills.md) | Isolate skill downloads and scope changes to a checkout | proposed |
 | [0008](0008-preset-merge.md) | Verify the base before merging preset documentation | proposed |
 | [0009](0009-upgrade-bases.md) | Keep verified Markdown bases across engine updates | proposed |
+| [0010](0010-inspect.md) | Separate repository evidence from reusable defaults | proposed |
 
 <!-- docs-nav:start -->
 ---
