@@ -1052,6 +1052,8 @@ describe("the site", () => {
     assert.match(html, /you are on main\. Create a branch first/);
     assert.match(html, /refusing to push to main\. Push a branch and open a pull request/);
     assert.match(html, /<h1>One foundation\.[\s\S]*Every AI agent\./);
+    assert.match(html, /Bring your own stack\./);
+    assert.doesNotMatch(html, /Which stacks\?|sample Node\.js project/);
     const catalog = JSON.parse(readFileSync(path.join(SKILL, "assets/catalog.json"), "utf8")).skills;
     const skillsPage = readFileSync(path.join(site, "docs/skills.html"), "utf8");
     for (const id of Object.keys(catalog)) {

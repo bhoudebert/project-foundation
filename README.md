@@ -39,13 +39,9 @@ a branch, word a commit, run the tests, or whether it may change `main`. `projec
 ![Codex](https://img.shields.io/badge/Codex-0b0c0e?style=flat-square)
 ![Gemini CLI](https://img.shields.io/badge/Gemini_CLI-0b0c0e?style=flat-square&logo=googlegemini&logoColor=white)
 ![GitHub Copilot](https://img.shields.io/badge/GitHub_Copilot-0b0c0e?style=flat-square&logo=githubcopilot&logoColor=white)
-&nbsp;&nbsp;
-![Node.js](https://img.shields.io/badge/Node.js-0b0c0e?style=flat-square&logo=nodedotjs&logoColor=white)
-![Java](https://img.shields.io/badge/Java-0b0c0e?style=flat-square&logo=openjdk&logoColor=white)
-![Rust](https://img.shields.io/badge/Rust-0b0c0e?style=flat-square&logo=rust&logoColor=white)
-![Python](https://img.shields.io/badge/Python-0b0c0e?style=flat-square&logo=python&logoColor=white)
-![Go](https://img.shields.io/badge/Go-0b0c0e?style=flat-square&logo=go&logoColor=white)
-![Nix](https://img.shields.io/badge/Nix-0b0c0e?style=flat-square&logo=nixos&logoColor=white)
+
+**Bring your own stack.** Share team rules across repositories and configure each project’s
+build and test commands independently. [Profiles and overrides](docs/cli.md) give you a starting point.
 
 ## Try it in a minute
 
