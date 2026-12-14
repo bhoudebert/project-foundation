@@ -126,3 +126,10 @@ After editing a page, run `npm run docs`.
 
 ← [The optional spec-driven module](../skills/project-foundation/references/spec-driven.md) · [How this project evolves](./EVOLVING.md) →
 <!-- docs-nav:end -->
+## Preset upgrade provenance
+
+An installed project copy reads its upstream commit from the Foundation entry in
+`skills-lock.json`. Without a matching commit, the revision is unknown. A source
+checkout can report its own HEAD. Preset Markdown merges verify the reconstructed
+base against the recorded file hash and retain the incoming template hash after
+a clean merge. See [ADR 0008](adr/0008-preset-merge.md).

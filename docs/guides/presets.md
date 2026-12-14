@@ -97,6 +97,17 @@ project-foundation upgrade --preset-only
 project-foundation upgrade --preset-only --apply
 ```
 
+When local and team edits touch different lines of a Markdown page, try
+`project-foundation upgrade --preset-only --merge-docs` before applying. Repeat with
+`--apply` and review the merged text. If Foundation cannot reproduce the original
+page exactly, Git cannot merge it cleanly, or a proposal is pending, use the manual workflow below.
+
+After updating, run `project-foundation skills sync` to review new requirements.
+Repeat with `--apply` to install them locally. To include Foundation itself, separately
+preview `project-foundation skills add project-foundation`. Add `--agent claude-code`
+to either command for project-local Claude links. In Python projects, activate the
+project environment before pushing so the hook can find Ruff and pytest.
+
 Review the Git diff, including the snapshot. An exit code of 1 from the remote status check
 means changes are available. For conflicts, the new snapshot is recorded on apply and the
 proposed content goes beside the local file as `.upstream`. Merge the changes you want, remove the reviewed
