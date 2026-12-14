@@ -3,6 +3,7 @@ import { lstatSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { UserError } from "./answers.mjs";
 import { resolveCatalog } from "./catalog.mjs";
+import { projectHints, rateFindings, workflowHints } from "./findings.mjs";
 import { detectStacks } from "./interview.mjs";
 
 const stat = file => lstatSync(file, { throwIfNoEntry: false });
@@ -22,6 +23,10 @@ export function inspectRepository(source) {
   const root = path.resolve(source);
   if (!stat(root)?.isDirectory()) fail("Choose an existing source directory (no symlinks)");
   const defaults = {}, evidence = {}, checks = [], recommended = [], warnings = [];
+  const findings = [];
+  function add(kind, value, file, scope, line) {
+    findings.push({ kind, value, file, scope, ...(line && { line }) });
+  }
   function entry(name) {
     let current = root;
     for (const part of name.split("/")) {
@@ -42,7 +47,12 @@ export function inspectRepository(source) {
     }
     return readFileSync(path.join(root, name), "utf8");
   }
+  const parsed = new Map();
   function json(name) {
+    if (!parsed.has(name)) parsed.set(name, parseFile(name));
+    return parsed.get(name);
+  }
+  function parseFile(name) {
     const text = read(name);
     if (!text) return {};
     try { return JSON.parse(text) ?? {}; }
@@ -51,6 +61,7 @@ export function inspectRepository(source) {
   function signal(key, file, value = true) {
     defaults[key] = value;
     evidence[key] = file;
+    add("default", key + " = " + value, file, ".");
   }
   const head = ".git/refs/remotes/origin/HEAD";
   const branch = /^ref: refs\/remotes\/origin\/([a-zA-Z0-9][\w/-]*)$/.exec(read(head).trim());
@@ -67,12 +78,12 @@ export function inspectRepository(source) {
     for (const file of names.slice(0, 100)) {
       const name = workflows + "/" + file;
       const text = read(name);
-      if (/^\s*(?:-\s*)?uses:\s*["']?github\/codeql-action\/init@/mi.test(text)) signal("codeql", name);
-      if (/^\s*(?:-\s*)?uses:\s*["']?(?:googleapis|google-github-actions)\/release-please-action@/mi.test(text)) signal("release_please", name);
+      workflowHints(text, name, signal, add);
     }
   }
   const pkg = json("package.json");
-  const scripts = pkg.scripts;
+  const stacks = detectStacks(root).sort((a, b) => a.path.localeCompare(b.path));
+  projectHints({ stacks: detectStacks(root, 3, true), pkg, json, read, has, add });
   const commitFile = [".commitlintrc.json", "commitlint.config.json"].find(has);
   const rules = (commitFile ? json(commitFile) : pkg.commitlint)?.rules;
   for (const [rule, key] of [["header-max-length", "header_max"], ["body-max-line-length", "body_max"]]) {
@@ -81,14 +92,8 @@ export function inspectRepository(source) {
       signal(key, commitFile ?? "package.json", value[2]);
     }
   }
-  for (const key of ["quality", "check", "test"]) {
-    if (typeof scripts?.[key] === "string") checks.push(key === "test" ? "npm test" : "npm run " + key);
-  }
-  const make = read("Makefile");
-  const just = read("justfile") || read("Justfile");
-  for (const key of ["quality", "check", "test"]) {
-    if (new RegExp("^" + key + "\\s*:", "m").test(make)) checks.push("make " + key);
-    if (new RegExp("^" + key + "\\s*:", "m").test(just)) checks.push("just " + key);
+  for (const item of findings) {
+    if (item.scope === "." && ["script", "target"].includes(item.kind) && !checks.includes(item.value)) checks.push(item.value);
   }
   const lock = json("skills-lock.json");
   if (lock.version === 2) {
@@ -103,16 +108,19 @@ export function inspectRepository(source) {
   const review = ["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md",
     ".githooks/commit-msg", ".githooks/pre-push", "CONTRIBUTING.md", "SECURITY.md", "SUPPORT.md",
     "docs/README.md", ".github/pull_request_template.md", "foundation.skills.json", "skills-lock.json"].filter(has);
-  const stacks = detectStacks(root).sort((a, b) => a.path.localeCompare(b.path));
-  return { managed: has(".project-foundation.json"), stacks, checks, review, defaults, evidence, recommended, warnings };
+  const rated = rateFindings(findings);
+  return { managed: has(".project-foundation.json"), stacks, checks, findings: rated, review, defaults, evidence, recommended, warnings };
 }
 
 export function describeInspection(report, out) {
   out(report.managed ? "Foundation project (use preset export for recorded answers)" : "No Foundation record");
   for (const item of report.stacks) out("Profile hint " + JSON.stringify(item.path) + " → " + item.profile);
-  for (const [key, file] of Object.entries(report.evidence)) out(key + " = " + report.defaults[key] + " ← " + file);
   for (const id of report.recommended) out("Suggested skill " + id + " ← skills-lock.json");
-  for (const cmd of report.checks) out("Check candidate (not executed) " + cmd);
+  for (const f of report.findings) {
+    const where = f.file + (f.line ? ":" + f.line : "");
+    const proof = f.corroboratedBy ? " + " + JSON.stringify(f.corroboratedBy.file + ":" + f.corroboratedBy.line) : "";
+    out("[" + f.confidence + "] " + f.kind + " " + f.value + " ← " + JSON.stringify(where) + proof + " (" + f.reason + ")");
+  }
   for (const file of report.review) out("Review manually " + file);
   for (const warning of report.warnings) out(warning);
   if (!Object.keys(report.defaults).length && !report.recommended.length) out("No reusable defaults detected. Review the project before sharing a preset.");
