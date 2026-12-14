@@ -31,6 +31,9 @@ and [ADR 0011](adr/0011-inspection-evidence.md).
 
 ## Preset resolution
 
+[ADR 0015](adr/0015-preset-profiles.md) records the selected preset profile alongside
+the effective data so offline consumers use the same rules as initialization.
+
 [ADR 0014](adr/0014-answer-policies.md) defines how preset policies compare normalized
 answers before writes and during offline audit. Skill policies remain separate.
 
