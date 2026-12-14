@@ -158,8 +158,17 @@ function install(target, args) {
   if (result.status !== 0) fail("skills provider failed. Review the project and lockfile before retrying.");
 }
 
-export function skillsCommand(target, preset, [action = "catalog", ...names], options, out, run = install) {
-  const includeFoundation = ["add", "info"].includes(action) && names.includes("project-foundation");
+function foundationRevision() {
+  const result = spawnSync("git", ["ls-remote", "--exit-code", "https://github.com/bhoudebert/project-foundation.git", "refs/heads/main"],
+    { encoding: "utf8", timeout: 30000, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
+  if (result.status !== 0) fail("Cannot resolve project-foundation main. Check Git and network access.");
+  return result.stdout.split("\t")[0];
+}
+
+export function skillsCommand(target, preset, [action = "catalog", ...names], options, out, run = install, resolve = foundationRevision) {
+  const update = action === "update";
+  if (update && (names.length !== 1 || names[0] !== "project-foundation")) fail("Expected skills update project-foundation");
+  const includeFoundation = update || action === "doctor" || ["add", "info"].includes(action) && names.includes("project-foundation");
   const { items, violations } = inventory(target, preset, includeFoundation);
   checkAgent(options.agent);
   if (action === "doctor") {
@@ -174,7 +183,7 @@ export function skillsCommand(target, preset, [action = "catalog", ...names], op
     return 0;
   }
   if (action === "check") return reportSkills(target, preset, out);
-  if (!["info", "add", "sync"].includes(action)) fail("Expected skills catalog, info, check, add or sync");
+  if (!["info", "add", "update", "sync"].includes(action)) fail("Expected skills catalog, info, check, add, update or sync");
   if (action !== "sync" && (!names.length || (action === "info" && names.length !== 1))) fail("Unexpected number of skill IDs");
   const selected = action === "sync" ? items.filter(i => i.policy === "required") : [...new Set(names)].map(id => {
     const item = items.find(i => i.id === id);
@@ -194,7 +203,16 @@ export function skillsCommand(target, preset, [action = "catalog", ...names], op
     if (item.policy === "forbidden") fail("Forbidden skill: " + item.id);
     const link = options.agent === "claude-code" && linkState(target, item.id) !== "linked";
     if (link) out("Link .claude/skills/" + item.id + " to the shared project skill");
-    if (item.state === "installed") {
+    let revision;
+    if (update) {
+      if (item.state !== "installed" || !clean(item.dir, item.lock)) {
+        fail("Update requires a clean, locked project copy from the official source. Review skills doctor first.");
+      }
+      revision = resolve();
+      if (!/^[0-9a-f]{40}$/.test(revision)) fail("Invalid Foundation revision");
+      out("Foundation " + (item.lock.commit ?? "unknown") + " -> " + revision);
+    }
+    if (item.state === "installed" && (!update || revision === item.lock.commit)) {
       if (link) jobs.push({ item, link });
       continue;
     }
@@ -205,7 +223,7 @@ export function skillsCommand(target, preset, [action = "catalog", ...names], op
       out("Review the change and pass --accept-source " + approval);
       if (options.apply && !options["accept-source"]?.includes(approval)) fail("Source change requires explicit acceptance");
     }
-    const pin = item.ref ?? (item.state !== "source changed" ? item.lock?.commit : undefined);
+    const pin = revision ?? item.ref ?? (item.state !== "source changed" ? item.lock?.commit : undefined);
     if (pin !== undefined && (typeof pin !== "string" || !/^[a-f0-9]{40}$/.test(pin))) fail("Invalid locked commit");
     const args = ["--yes", "skills@1.11.0", "add", address({ ...item, ref: pin }), "--skill", item.skill];
     if (item.id !== item.skill) args.push("--rename", item.id);
