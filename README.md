@@ -1,13 +1,13 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
-    <img src="docs/images/logo.svg" width="96" alt="project-foundation: three dots, like ants, walking into one document">
+    <img src="docs/images/logo.svg" width="96" alt="Foundation logo">
   </picture>
 </p>
 
 <h1 align="center">project-foundation</h1>
 
-<p align="center"><strong>One rules file for every coding agent.</strong><br>
+<p align="center"><strong>One foundation. Every AI agent.</strong><br>
 Claude, Codex, Gemini and Copilot follow it. Git and CI hold them to it.</p>
 
 <p align="center">
@@ -31,7 +31,7 @@ Claude, Codex, Gemini and Copilot follow it. Git and CI hold them to it.</p>
 
 AI coding assistants read **different files** to learn how your project works, so without shared rules each one guesses how to name
 a branch, word a commit, run the tests, or whether it may change `main`. `project-foundation` gives the repository **one** rulebook,
-`AGENTS.md`, and the guards that make it binding. Think of ants: a trail is laid once, and every ant follows it.
+`AGENTS.md`, and the guards that make it binding. Share defaults through versioned team presets and choose skills for each repository.
 
 <p align="center"><img src="docs/images/one-trail.svg" alt="Claude Code, Codex, Gemini CLI and GitHub Copilot each read their own file; every file leads to one AGENTS.md" width="860"></p>
 

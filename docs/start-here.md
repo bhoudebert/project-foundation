@@ -10,8 +10,8 @@ tests, whether it may change `main` directly.
 
 ![Four coding agents, each reading its own file, all leading to one AGENTS.md](images/one-trail.svg)
 
-Think of ants. A trail is laid once and every ant follows it. **`AGENTS.md` is the trail, and each assistant is an ant.** One file
-holds the rules; the other files are one-line pointers to it.
+**One file holds the rules.** Agents read `AGENTS.md` directly or follow a pointer from their own file.
+A versioned preset lets you reuse those conventions in another repository.
 
 ## What project-foundation does
 

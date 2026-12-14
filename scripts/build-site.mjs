@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { init, plan, upgrade } from "../skills/project-foundation/scripts/foundation.mjs";
 import { interview } from "../skills/project-foundation/scripts/lib/interview.mjs";
+import { stack } from "../site/src/stack.mjs";
 import { buildDocsSite } from "./build-docs-site.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -22,7 +23,12 @@ const VERSION = readFileSync(path.join(ROOT, "skills/project-foundation/VERSION"
 const tmp = mkdtempSync(path.join(os.tmpdir(), "site-"));
 const sh = (cmd, args, options = {}) => spawnSync(cmd, args, { encoding: "utf8", ...options });
 const git = (repo, ...args) => sh("git", ["-C", repo, "-c", "user.name=Ada", "-c", "user.email=ada@example.com", ...args]);
-const escapeHtml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escapeHtml = (text) => text
+  .replace(/&/g, "&amp;")
+  .replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;")
+  .replace(/'/g, "&#39;");
 
 const BASE = { project_name: "billing", project_slug: "billing", description: "Invoicing for small shops.", owner: "acme", repo: "billing", profile: "node", no_attribution: true };
 
@@ -134,9 +140,6 @@ const filesByMask = Object.fromEntries(Array.from({ length: 1 << SWITCHES.length
 const data = { version: VERSION, filesByMask, writeMs, files: totals[startMask], totals, switches, startMask, tree, transcript, found, refused: { commit: refusedCommit.stderr, badMessage, push: refusedPush.stderr }, states, stacks: ["Node", "Java", "Rust", "Python", "Go"] };
 writeFileSync(path.join(SITE, "data.json"), JSON.stringify(data, null, 2) + "\n");
 
-const treeHtml = Object.entries(tree)
-  .map(([dir, names]) => `<div class="tree-dir"><span class="tree-name">${escapeHtml(dir === "." ? "./" : `${dir}/`)}</span> ${names.map((n) => `<span class="tree-file">${escapeHtml(n)}</span>`).join(" ")}</div>`)
-  .join("\n");
 const transcriptHtml = [
   `<span class="t-dim">$</span> project-foundation init`,
   ...found.map((l) => escapeHtml(l)),
@@ -164,22 +167,6 @@ const upgradeHtml = [
 ].join("\n");
 
 const faq = JSON.parse(readFileSync(path.join(SITE, "src", "faq.json"), "utf8"));
-const faqHtml = faq.map((item) => `<p class="faq-item"><span class="faq-q">${escapeHtml(item.q)}</span> ${item.a}</p>`).join("\n");
-
-const bandsHtml = [
-  ...switches.map((s) => {
-    const names = s.added.slice(0, 3).map(escapeHtml).join(", ") + (s.added.length > 3 ? ` and ${s.added.length - 3} more` : "");
-    return `    <div class="band${s.on ? " is-on" : ""}" data-tone="${s.bit % 3}">
-      <p class="band-sentence" id="sw-${s.key}">${escapeHtml(s.sentence)}</p>
-      <button class="toggle" type="button" role="switch" aria-checked="${s.on}" aria-labelledby="sw-${s.key}" data-ui data-bit="${s.bit}"><span class="knob"></span></button>
-      <p class="band-effect">+${s.added.length} ${s.added.length === 1 ? "file" : "files"}: ${names}.</p>
-    </div>`;
-  }),
-  `    <div class="band band-total is-on" data-tone="1">
-      <p class="band-sentence">Together: <span data-total>${totals[startMask]}</span> files.</p>
-    </div>`,
-].join("\n");
-
 const treeFor = (files) => {
   const dirs = {};
   for (const f of files) {
@@ -191,12 +178,6 @@ const treeFor = (files) => {
     .map(([dir, names]) => `<span class="tree-dir"><span class="tree-name">${escapeHtml(dir === "." ? "./" : `${dir}/`)}</span> ${names.map((n) => `<span class="tree-file">${escapeHtml(n)}</span>`).join(" ")}</span>`)
     .join("");
 };
-const qaHtml = faq
-  .map((item, i) => `      <div class="qa${i === 0 ? " is-open" : ""}">
-        <h3 class="qa-q"><button type="button" aria-expanded="${i === 0}">${escapeHtml(item.q)}</button></h3>
-        <div class="qa-a">${item.a}</div>
-      </div>`)
-  .join("\n");
 const controlsHtml = switches
   .map((s) => `        <div class="control">
           <span class="control-name" id="sw-${s.key}">${escapeHtml(s.label)}</span>
@@ -204,26 +185,26 @@ const controlsHtml = switches
         </div>`)
   .join("\n");
 
-const stageDuration = (ms) => (ms < 1000 ? "Under a second" : `${(ms / 1000).toFixed(1)} seconds`);
+const catalogue = Object.entries(JSON.parse(readFileSync(path.join(ROOT, "skills/project-foundation/assets/catalog.json"), "utf8")).skills);
+const categories = ["All", ...new Set(catalogue.map(([, skill]) => skill.category))];
 const replacements = {
-  NAME: config.name,
+  STACK: stack(),
+  QUESTIONS: faq.map(({q,a}) => `<details><summary>${escapeHtml(q)}</summary><div>${a}</div></details>`).join(""),
+  FILTERS: categories.map((name,i) => `<button aria-pressed="${i===0}">${escapeHtml(name)}</button>`).join(""),
+  CARDS: catalogue.map(([id,skill]) => `<a class="card" data-category="${escapeHtml(skill.category)}" href="docs/skills.html#${id}">
+    <small>${escapeHtml(skill.category)} →</small><h3>${escapeHtml(id)}</h3><p>${escapeHtml(skill.description)}</p><code>${escapeHtml(skill.source)}</code></a>`).join(""),
+
   SITE: config.site,
   REPO_URL: `https://github.com/${config.owner}/${config.repo}`,
-  INSTALL: `npx skills add ${config.owner}/${config.repo}`,
   VERSION,
   FILES: String(data.files),
-  WRITE_DURATION: stageDuration(writeMs).toLowerCase(),
   SWITCHES_JSON: JSON.stringify({ switches: switches.map(({ key, label, sentence, on, bit, added }) => ({ key, label, sentence, on, bit, added })), totals, startMask, filesByMask }).replace(/</g, "\\u003c"),
-  TREE: treeHtml,
   TRANSCRIPT: transcriptHtml,
   GUARDS: guardHtml,
   UPGRADE: upgradeHtml,
-  FAQ: faqHtml,
-  QA: qaHtml,
   CONTROLS: controlsHtml,
   DEMO_TREE: treeFor(filesFor(startMask)),
   DEMO_COUNT: String(totals[startMask]),
-  CREDITS: readFileSync(path.join(SITE, "src", "credits.html"), "utf8").trim(),
 };
 let html = readFileSync(path.join(SITE, "src", "index.template.html"), "utf8");
 for (const [key, value] of Object.entries(replacements)) html = html.replaceAll(`{{${key}}}`, value);

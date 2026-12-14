@@ -9,11 +9,11 @@
   },
   {
     "q": "Do contributors need the skill?",
-    "a": "No. The rules, hooks and CI are plain files in the repository. Only <code>status</code>, <code>upgrade</code> and <code>badges</code> need the skill, and it can be committed with the repository."
+    "a": "No. The rules, hooks and CI are plain files in the repository. Run the CLI when you want to check for changes or manage presets and skills."
   },
   {
     "q": "Is a model involved?",
-    "a": "Not in generating. The command is a Node script with no dependencies and no network. An agent can run the interview for you, or you can run it yourself."
+    "a": "The generator runs locally without a model. Downloading presets or installing external skills uses the network. An agent can run the interview for you, or you can run it yourself."
   },
   {
     "q": "Which stacks?",
