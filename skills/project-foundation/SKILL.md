@@ -1,9 +1,21 @@
 ---
 name: project-foundation
-description: Bootstrap or retrofit a repository with a complete, agent-compatible engineering foundation, for one project or a monorepo mixing stacks (Rust, Python, Node, Java, Go...). Generates one AGENTS.md that Claude Code, Codex, Gemini CLI and GitHub Copilot all follow (with the thin CLAUDE.md, GEMINI.md and Copilot files that point to it), CONTRIBUTING with the idea-to-release workflow drawing, an ADR folder, PR and issue templates, tool-neutral Conventional Commits git hooks, CI with one required check, CodeQL, Dependabot, release-please, and an optional spec-driven module. Use this to author, release, select or update shared Foundation presets. Use this whenever the user starts a new project or repo, says "set up the repo", "bootstrap the project", "add CONTRIBUTING / AGENTS.md / CI / ADRs / hooks / templates", "make this repo agent-friendly or ready for AI agents", "same setup as agentRide", or wants the same working agreements across Java, Node, Rust, Python or Go projects, even if they only name one of those pieces.
+description: Bootstrap or retrofit a repository with a complete, agent-compatible engineering foundation, for one project or a monorepo mixing stacks (Rust, Python, Node, Java, Go...). Generates one AGENTS.md that Claude Code, Codex, Gemini CLI and GitHub Copilot all follow (with the thin CLAUDE.md, GEMINI.md and Copilot files that point to it), CONTRIBUTING with the idea-to-release workflow drawing, an ADR folder, PR and issue templates, tool-neutral Conventional Commits git hooks, CI with one required check, CodeQL, Dependabot, release-please, and an optional spec-driven module. Use this to browse, recommend, add or sync project skills and manage team catalogues. Use this to author, release, select or update shared Foundation presets. Use this whenever the user starts a new project or repo, says "set up the repo", "bootstrap the project", "add CONTRIBUTING / AGENTS.md / CI / ADRs / hooks / templates", "make this repo agent-friendly or ready for AI agents", "same setup as agentRide", or wants the same working agreements across Java, Node, Rust, Python or Go projects, even if they only name one of those pieces.
 ---
 
 # Project foundation
+
+## Project skills
+
+Apply the branch rules below before writes. Use `skills catalog`, `skills info <id>` and `skills check`
+through this skill's CLI. Read the recorded preset and `foundation.skills.json` for local policy.
+Use `catalog.mode` (extend or replace), `catalog.exclude` and `catalog.skills` keyed by ID.
+Each definition has a GitHub source, upstream skill and optional full commit ref.
+Keep `skills.required`, `recommended`, `excluded` and `forbidden` separate from inventory.
+Preview required entries with `skills sync` or named entries with `skills add <id>`.
+Only add `--apply` for requested installations. Show changed sources and get explicit acceptance
+before passing `--accept-source`. Review the lock and installed files. Never silently install
+recommendations during init or upgrade.
 
 ## Shared presets
 

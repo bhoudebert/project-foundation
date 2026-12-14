@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "frontend-design": {
+      "source": "anthropics/skills", "skill": "frontend-design",
+      "ref": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "category": "Design", "license": "Apache-2.0", "tags": ["html", "css"],
+      "description": "Build a user interface from a design brief."
+    },
+    "react-best-practices": {
+      "source": "vercel-labs/agent-skills", "skill": "vercel-react-best-practices",
+      "ref": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "category": "Frontend", "license": "MIT", "tags": ["react", "next"],
+      "description": "Review React and Next.js rendering and loading performance."
+    },
+    "webapp-testing": {
+      "source": "anthropics/skills", "skill": "webapp-testing",
+      "ref": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "category": "Testing", "license": "Apache-2.0", "tags": ["playwright"],
+      "description": "Exercise a local web application with Playwright."
+    },
+    "systematic-debugging": {
+      "source": "obra/superpowers", "skill": "systematic-debugging",
+      "ref": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "category": "Engineering", "license": "MIT", "tags": ["debugging"],
+      "description": "Trace a failure to its cause before proposing a fix."
+    },
+    "test-driven-development": {
+      "source": "obra/superpowers", "skill": "test-driven-development",
+      "ref": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "category": "Engineering", "license": "MIT", "tags": ["testing"],
+      "description": "Start with a failing test and verify the change that makes it pass."
+    },
+    "pdf": {
+      "source": "anthropics/skills", "skill": "pdf",
+      "ref": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "category": "Documents", "license": "Apache-2.0", "tags": ["pdf"],
+      "description": "Read, combine and extract content from PDF files."
+    }
+  }
+}

@@ -24,6 +24,7 @@
     "title": "Reference",
     "pages": [
       "docs/cli.md",
+      "docs/skills.md",
       "docs/generated-files.md",
       "docs/glossary.md",
       "docs/troubleshooting.md",

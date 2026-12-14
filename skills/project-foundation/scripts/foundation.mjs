@@ -12,6 +12,7 @@
 // Preset releases can commit a version bump and tag it locally. Ordinary project generation
 // records the effective answers and generated file hashes in .project-foundation.json.
 import { execFileSync } from "node:child_process";
+import { skillsCommand, reportSkills } from "./lib/catalog.mjs";
 import { describe, manage, refresh, selectPreset, suggestedPreset, validate } from "./lib/presets.mjs";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
@@ -52,6 +53,7 @@ function walk(dir) {
 export function templatesHash() {
   const hash = createHash("sha256");
   for (const file of walk(ASSETS).sort()) {
+    if (file === path.join(ASSETS, "catalog.json")) continue; // Inventory changes never regenerate templates.
     hash.update(path.relative(ASSETS, file)).update("\0").update(readFileSync(file)).update("\0");
   }
   return hash.digest("hex");
@@ -329,6 +331,7 @@ export function status(target) {
 
 const USAGE = `Usage: project-foundation <command> [options]   (or: node foundation.mjs <command>)
 
+  skills    catalog | info <id> | check | add <id>... [--apply] | sync [--apply]
   preset    init [name] | export [name] --from <project> | validate | preview | release [major|minor|patch]
             add <alias> <source> [--org <owner>] | list | switch <source> [--apply]
             --target <directory> selects the preset or project. Export and release preview until --apply.
@@ -375,6 +378,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
     options: {
       preset: { type: "string" },
       org: { type: "string" },
+      "accept-source": { type: "string", multiple: true },
       from: { type: "string" },
       "check-remote": { type: "boolean" },
       "core-only": { type: "boolean" },
@@ -411,6 +415,11 @@ export async function main(argv, out = console.log, input = process.stdin) {
     }
   }
   switch (command) {
+    case "skills": {
+      const target = path.resolve(values.target ?? ".");
+      const preset = existsSync(path.join(target, PROVENANCE)) ? readProvenance(target).preset : undefined;
+      return skillsCommand(target, preset, positionals, values, out);
+    }
     case "version":
       out(skillVersion());
       return 0;
@@ -458,6 +467,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
       } else {
         throw new UserError("init needs --config <answers.json>, or a terminal to ask you the questions (or --interactive with answers on stdin)");
       }
+      reportSkills(target, preset, out);
       const report = init({
         preset,
         config,
@@ -509,6 +519,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
           if (Object.hasOwn(overrides, key)) out("Project override retained: " + key + "=" + overrides[key]);
         }
       }
+      reportSkills(target, preset, out);
       const r = upgrade({ target, apply: values.apply, config, preset });
       printList(out, values.apply ? "updated from the templates" : "can be updated from the templates (--apply)", r.update);
       printList(out, values.apply ? "created from the templates" : "new in the templates (--apply)", r.new);
@@ -559,7 +570,8 @@ export async function main(argv, out = console.log, input = process.stdin) {
       out(`installed skill is ${s.current.version}${s.current.sourceSha ? ` (${s.current.sourceSha.slice(0, 7)})` : ""}`);
       out(s.upToDate ? "the templates are the ones this repository was generated from" : "the templates changed since: run `upgrade` to see what differs");
       for (const note of s.notes) out(`note: ${note}`);
-      return s.upToDate && !differs ? 0 : 1;
+      const drift = reportSkills(target, preset, out);
+      return s.upToDate && !differs && !drift ? 0 : 1;
     }
     default:
       out(USAGE);

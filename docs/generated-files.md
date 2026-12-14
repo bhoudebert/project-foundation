@@ -134,5 +134,5 @@ change in the templates from an edit of yours. Commit it. See [Keep it up to dat
 ---
 **Documentation:** [Start here](./start-here.md) · [Guides](./guides/new-project.md) · [Concepts](./concepts.md) · [Reference](./cli.md) · [Glossary](./glossary.md) · [All pages](./README.md)
 
-← [Command reference](./cli.md) · [Glossary](./glossary.md) →
+← [Skill catalogue](./skills.md) · [Glossary](./glossary.md) →
 <!-- docs-nav:end -->

@@ -49,6 +49,13 @@ Inspect the proposed defaults. Repeat with `--apply` to create the file. Export 
 answers only. Add reusable instructions and Markdown manually. Keep customer information and
 credentials out of the preset. Everyone who can read the receiving repository can read the snapshot.
 
+## Share a skill selection
+
+Add `"skills": { "recommended": ["systematic-debugging"] }` alongside `defaults`.
+Run `preset preview` to check the resolved sources. See [catalogue inheritance](../cli.md#skills)
+for private skills and replacement rules. After adopting the preset, run `skills check` and
+`skills sync` in the receiving project. Only apply the reviewed selections.
+
 ## Release and share
 
 Commit `foundation.json` at the root of a dedicated Git repository. From its clean root, run

@@ -2,6 +2,11 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.7.0
+
+- Browse a [skill catalogue](docs/skills.md) offline, extend or replace it in presets and projects,
+  and preview project installations. Required skills sync only on explicit application.
+
 ## 0.6.0
 
 - Create, export, validate, preview and tag shared engineering presets. Reuse an alias or GitHub source
