@@ -69,6 +69,7 @@ npx skills add bhoudebert/project-foundation
 | --- | --- |
 | **New to this** | [Start here](docs/start-here.md): the idea in plain words, then the [quickstart](docs/getting-started.md) |
 | **Choosing agent skills** | [Browse the catalogue](docs/skills.md) and [configure team recommendations](docs/cli.md#skills) |
+| **Starting from an existing repository** | [Inspect it and extract a preset](docs/guides/presets.md#start-from-a-project-you-already-like) without changing the source |
 | **Sharing team standards** | [Create, version and reuse a preset](docs/guides/presets.md) |
 | **Starting a project** | [Start a new project](docs/guides/new-project.md) |
 | **Adding it to an existing repository** | [Add it without losing anything](docs/guides/existing-repository.md) |

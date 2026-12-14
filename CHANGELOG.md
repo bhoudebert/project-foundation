@@ -2,6 +2,12 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.8.0
+
+- Inspect an existing repository locally with `inspect` or `inspect --json`.
+- Preview a reusable preset with `preset extract` even when the source has never used Foundation.
+  Keep scripts, project documents and unverified skills out of the draft.
+
 ## 0.7.3
 
 - Keep provenance unchanged on repeated upgrades and store verified Markdown bases for future core and preset updates.
