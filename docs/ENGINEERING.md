@@ -15,7 +15,9 @@ the checkout and imports verified files only. See [ADR 0006](adr/0006-skills.md)
 `scripts/lib/inspect.mjs` collects local evidence separately from the interactive
 interview. The CLI exposes the report as text or JSON. Preset extraction takes only
 candidate defaults and matching catalogue recommendations into the existing manifest
-validator. See [ADR 0010](adr/0010-inspect.md).
+validator. The findings module matches selected declarations and workflow lines.
+Its confidence ratings are for human and agent review only. See [ADR 0010](adr/0010-inspect.md)
+and [ADR 0011](adr/0011-inspection-evidence.md).
 
 ## Preset resolution
 

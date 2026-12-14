@@ -98,10 +98,21 @@ directory is the current one. It runs no project commands and makes no network c
 | Report field | Meaning |
 | --- | --- |
 | `managed`, `stacks` | Presence of Foundation metadata and profile hints from manifests up to three levels down |
-| `checks`, `review` | Root npm scripts and Make or Just targets named quality, check or test, plus files for manual review |
+| `checks`, `review` | Root check candidates and files for manual review |
+| `findings` | Scoped observations with kind, value, file, optional line, confidence and reason. A matching root script or target can also include a workflow location in `corroboratedBy`. |
 | `defaults`, `evidence` | Candidate preset settings and the relative file supporting each one |
 | `recommended` | Installed catalogue skills matching the bundled source, name and pinned commit in a v2 lock |
 | `warnings` | Skipped oversized inputs, malformed JSON or a truncated workflow scan |
+
+A scope of `.` means the root. Component checks use relative directories. A workflow with
+working-directory settings has unknown scope (`null`). Review its directory hints separately.
+The scanner looks for common checks in package scripts, Makefiles and Justfiles up to three
+levels deep. It recognizes selected literal workflow commands, Git hooks and tool configuration
+files. It does not evaluate expressions, follow reusable workflows or verify that hooks run.
+
+High confidence indicates an explicit setting or a root check also referenced in CI.
+Medium indicates a declaration or file presence. Low indicates a textual hint.
+Confidence describes the observation. Decide separately whether the rule belongs on the team.
 
 Defaults can come from the loose origin HEAD ref, a Nix flake, Dependabot configuration,
 CodeQL init and release-please action references, a locked repository copy of Foundation,
