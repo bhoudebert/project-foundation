@@ -489,6 +489,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
   const { values, positionals } = parseArgs({
     args: rest,
     options: {
+      "preset-profile": { type: "string" },
       preset: { type: "string" },
       org: { type: "string" },
       answers: { type: "boolean" },
@@ -516,6 +517,10 @@ export async function main(argv, out = console.log, input = process.stdin) {
     },
     allowPositionals: true,
   });
+  if (values["preset-profile"] !== undefined && (!values["preset-profile"] ||
+      !(values.preset || (command === "preset" && ["preview", "switch"].includes(positionals[0]))))) {
+    throw new UserError("Use --preset-profile <name> with --preset, preset preview or preset switch");
+  }
   if (values.answers && (command !== "inspect" || values.json)) throw new UserError("Expected inspect --answers");
   if (values.exclude && command !== "adopt") throw new UserError("--exclude is for adopt");
   if (command === "adopt" || command === "audit") {
@@ -560,7 +565,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
       const target = path.resolve(values.target ?? ".");
       const recorded = existsSync(path.join(target, PROVENANCE)) ? readProvenance(target).preset : undefined;
       if (recorded && values.preset) throw new UserError("Project already has a recorded preset");
-      const preset = recorded ?? (values.preset ? selectPreset(values.preset) : undefined);
+      const preset = recorded ?? (values.preset ? selectPreset(values.preset, values["preset-profile"]) : undefined);
       return skillsCommand(target, preset, positionals, values, out);
     }
     case "version":
@@ -581,7 +586,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
       }
       const existing = existsSync(path.join(target, PROVENANCE)) ? readProvenance(target) : null;
       if (existing && values.preset) throw new UserError("Use preset switch to change the project preset");
-      let preset = existing?.preset ?? (values.preset ? selectPreset(values.preset) : undefined);
+      let preset = existing?.preset ?? (values.preset ? selectPreset(values.preset, values["preset-profile"]) : undefined);
       if (preset) out("Preset: " + describe(preset));
       let config;
       if (values.config) config = readJson(values.config);
@@ -635,7 +640,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
       if ((switching || values["preset-only"]) && current.templatesHash !== templatesHash()) {
         throw new UserError("Run upgrade --core-only --apply and resolve template changes first");
       }
-      const preset = switching ? selectPreset(positionals[1]) : check ? refresh(current.preset) : current.preset;
+      const preset = switching ? selectPreset(positionals[1], values["preset-profile"]) : check ? refresh(current.preset) : current.preset;
       if (current.preset) out("Recorded preset: " + describe(current.preset));
       if (preset) out("Using preset: " + describe(preset));
       const changed = preset && JSON.stringify(current.preset) !== JSON.stringify(preset);

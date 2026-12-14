@@ -256,3 +256,64 @@ test("policy validation rejects typos, invalid types and contradictions", async 
     await assert.rejects(start(), /preset|policy|Policy/);
   }
 });
+
+test("adoption keeps a preset profile across offline audit and refresh without copying siblings", async t => {
+  const { publish, start, read, report, run } = setup(t);
+  const profiles = { internal: { instructions: "Internal only" }, web: {
+    defaults: { body_max: 110 }, instructions: "Browser tests", skills: { recommended: ["pdf"] },
+  } };
+  publish("1.0.0", { profiles });
+  await start("--preset-profile", "web", "--apply");
+  const saved = JSON.parse(read(PROVENANCE));
+  assert.equal(saved.preset.profile, "web");
+  assert.equal(saved.answers.profile, "other");
+  assert.equal(saved.answers.body_max, 110);
+  assert.doesNotMatch(read(PROVENANCE), /Internal only/);
+  assert.match(read("AGENTS.md"), /Review 1.0.0[\s\S]*Browser tests/);
+  publish("1.0.1", { profiles });
+  await run("upgrade", "--preset-only", "--apply");
+  const audit = await report("audit");
+  assert.equal(audit.presetProfile, "web");
+  assert.equal(audit.version, "1.0.1");
+  assert.ok(audit.recommended.includes("pdf"));
+  const before = read(PROVENANCE);
+  publish("1.0.2");
+  await assert.rejects(run("upgrade", "--preset-only", "--apply"), /Unknown preset profile/);
+  assert.equal(read(PROVENANCE), before);
+});
+
+test("profile selection covers preflight, skill checks, init and explicit switching", async t => {
+  const { publish, run, preset, config, read, report } = setup(t);
+  publish("1.0.0", { profiles: { web: { skills: { required: ["pdf"] } }, api: { instructions: "API only" } } });
+  const args = ["--preset", preset, "--preset-profile", "web"];
+  assert.equal((await report("audit", ...args)).presetProfile, "web");
+  assert.equal((await run("skills", "check", ...args)).code, 1);
+  await run("init", "--config", config, ...args);
+  assert.equal(JSON.parse(read(PROVENANCE)).preset.profile, "web");
+  await run("preset", "switch", preset, "--preset-profile", "api", "--apply");
+  assert.equal(JSON.parse(read(PROVENANCE)).preset.profile, "api");
+  assert.match(read("AGENTS.md"), /API only/);
+});
+
+test("reject unknown profiles, invalid siblings and weakened base requirements", async t => {
+  const { publish, start, run } = setup(t);
+  await assert.rejects(start("--preset-profile", "missing"), /Unknown preset profile/);
+  await assert.rejects(run("audit", "--preset-profile", "web"), /Use --preset-profile/);
+  for (const layer of [{ profiles: {} }, { skills: { forbidden: ["pdf"] } },
+    { policies: { required: { nix: false } } }, { defaults: { nix: false } }]) {
+    publish("1.0.0", { skills: { required: ["pdf"] }, policies: { required: { nix: true } }, profiles: { web: layer } });
+    await assert.rejects(start(), /Invalid foundation.json/);
+  }
+});
+
+test("profile preview replaces selected pages and base init omits all profiles", async t => {
+  const { preset, config, run, publish, read } = setup(t);
+  publish("1.0.0", { templates: { "SUPPORT.md": "Shared help" },
+    profiles: { web: { templates: { "SUPPORT.md": "Browser help" } } } });
+  const lines = [];
+  await main(["preset", "preview", "--target", preset, "--preset-profile", "web"], line => lines.push(line));
+  assert.match(lines.join("\\n"), /Browser help/);
+  await run("init", "--preset", preset, "--config", config);
+  assert.match(read("SUPPORT.md"), /Shared help/);
+  assert.doesNotMatch(read(PROVENANCE), /Browser help/);
+});
