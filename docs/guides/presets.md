@@ -4,6 +4,32 @@ Use a preset when several repositories need the same defaults, instructions or p
 Each project keeps a copy in `.project-foundation.json`. A contributor needs no local alias
 or access to the preset repository to work with those files.
 
+## Set required and recommended answers
+
+Use Foundation 0.10.0 or later. For example, save this as `foundation.json` in your preset directory.
+
+```json
+{
+  "name": "engineering",
+  "version": "1.0.0",
+  "defaults": { "default_branch": "main", "header_max": 90 },
+  "policies": {
+    "required": { "default_branch": "main" },
+    "recommended": { "header_max": 90 }
+  }
+}
+```
+
+A project choosing a header limit of 80 gets a recommendation and can continue.
+A project choosing branch `trunk` must resolve the conflict before writing.
+Review both with `project-foundation audit --preset ./standards --config answers.json`
+from an unmanaged repository. After adoption use `project-foundation audit`.
+
+Rules compare exact effective values, including limits. Pair a rule with a matching default
+to supply that value automatically. A rule alone never changes project answers.
+A stack without a supported CodeQL language resolves `codeql` to false even if requested.
+Use these checks for configuration. Review actual CI execution and documentation language separately.
+
 ## Try it locally
 
 From a parent directory, create a preset next to your project.

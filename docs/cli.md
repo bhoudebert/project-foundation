@@ -7,6 +7,17 @@ project-foundation <command> [options]
 `my-skills` is an alias of the same command. Every command works on the current folder, or on `--target <folder>`. Without
 installing anything: `npx github:bhoudebert/project-foundation <command>`. From a clone: `node skills/project-foundation/scripts/foundation.mjs <command>`.
 
+## Preset answer policies
+
+The optional `policies` object in `foundation.json` accepts `required` and `recommended` maps.
+Each accepts boolean `release_please`, `codeql`, `dependabot`, `spec_driven`, `no_attribution`,
+`nix`, `agent_opens_prs`, `skill_in_repo`, positive integer `header_max` and `body_max`,
+and string `default_branch`. Each key may appear at one level and must agree with any preset default.
+A mismatch in effective answers appears in audit JSON under `violations` (exit 1) or `notes` (advisory).
+Required mismatches stop init, adoption writes, preset switches and upgrades.
+Preset validation checks the schema. Preview reports mismatches for the example or supplied configuration.
+See [the example](guides/presets.md#set-required-and-recommended-answers).
+
 ## Skills
 
 Browse the [bundled catalogue](skills.md) without a project. Inside a repository, Foundation

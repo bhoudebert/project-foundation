@@ -31,6 +31,9 @@ and [ADR 0011](adr/0011-inspection-evidence.md).
 
 ## Preset resolution
 
+[ADR 0014](adr/0014-answer-policies.md) defines how preset policies compare normalized
+answers before writes and during offline audit. Skill policies remain separate.
+
 `scripts/lib/presets.mjs` reads one data file from disk or a tagged Git commit using a temporary
 bare repository. No remote working tree is checked out. The planner overlays defaults and renders
 approved Markdown replacements before hashing. Provenance separates explicit overrides from

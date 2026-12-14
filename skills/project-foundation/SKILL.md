@@ -22,6 +22,10 @@ recommendations during init or upgrade.
 
 When a project copy is requested but missing, preview `skills add project-foundation`.
 For an update, preview `skills update project-foundation`, then use `--apply` only when requested.
+Report required preset answer mismatches before writing. Show expected and effective values.
+Ask which project decision to change. Never weaken a preset to make an audit pass.
+Treat recommended answers as advice and check actual workflows separately.
+
 Check the lock diff. Run template upgrades separately. After a preset update, review `skills sync` separately. For independent Markdown edits,
 preview `upgrade --merge-docs` (add `--preset-only` for a preset refresh) before applying.
 Review the diff, resolve any markers in the proposal, then remove the reviewed sidecar
