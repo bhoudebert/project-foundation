@@ -16,6 +16,7 @@ Why the system is shaped the way it is. New records use
 | [0009](0009-upgrade-bases.md) | Keep verified Markdown bases across engine updates | proposed |
 | [0010](0010-inspect.md) | Separate repository evidence from reusable defaults | proposed |
 | [0011](0011-inspection-evidence.md) | Explain repository observations before proposing team rules | proposed |
+| [0012](0012-adoption.md) | Adopt modules without taking ownership of existing files | proposed |
 
 <!-- docs-nav:start -->
 ---
