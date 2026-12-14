@@ -142,3 +142,81 @@ test("linked leaf is preserved and review never follows its target", async t => 
   assert.deepEqual((await report("audit")).review, ["CLAUDE.md"]);
   assert.ok(read("AGENTS.md").includes("make check"));
 });
+
+test("pre-adoption audits and policy checks use an explicit preset without recording it", async t => {
+  const { target, publish, report, preset, run, file, write, config } = setup(t);
+  publish("1.2.0", { skills: { required: ["pdf", "systematic-debugging", "gdpr-compliant"] } });
+  mkdirSync(file("openspec"));
+  write("package.json", JSON.stringify({ scripts: { quality: "echo NEVER_RUN" }, "simple-git-hooks": { "commit-msg": "private" } }));
+  write("flake.nix", "");
+  const before = readdirSync(target);
+  const local = await run("skills", "check");
+  assert.match(local.lines.join(" "), /no organization preset evaluated/);
+  const checked = await run("skills", "check", "--preset", preset);
+  assert.equal(checked.code, 1);
+  assert.match(checked.lines.join(" "), /team@1.2.0, 3 required/);
+  const provisional = await report("audit", "--preset", preset);
+  assert.equal(provisional.code, 1);
+  assert.ok(provisional.provisional && provisional.preflight);
+  assert.equal(provisional.required.length, 3);
+  assert.ok(provisional.violations.some(v => v.includes("hook manager")));
+  const draft = JSON.parse((await run("inspect", "--answers")).lines[0]);
+  assert.deepEqual(draft, provisional.suggestedAnswers);
+  assert.equal(draft.owner, null);
+  assert.equal(draft.spec_driven, true);
+  assert.equal(draft.nix, true);
+  assert.equal(draft.quality_cmd, "npm run quality");
+  assert.doesNotMatch(JSON.stringify(draft), /NEVER_RUN|private/);
+  const exact = await report("audit", "--preset", preset, "--config", config, "--modules", "decisions");
+  assert.equal(exact.provisional, false);
+  assert.equal(exact.required.length, 3);
+  assert.ok(exact.missing.includes("docs/README.md"));
+  assert.deepEqual(exact.create, []);
+  await assert.rejects(run("audit", "--preset", preset, "--apply"), /Invalid options/);
+  assert.deepEqual(readdirSync(target), before);
+});
+
+test("ADR collisions require review and exclusions survive adoption, audit and upgrades", async t => {
+  const { file, write, read, report, run, config } = setup(t);
+  mkdirSync(file("docs/adr"), { recursive: true });
+  write("docs/adr/0002-storage.md", "old decision");
+  write("docs/adr/0003-caching.md", "another decision");
+  const args = ["adopt", "--modules", "decisions", "--config", config];
+  const preview = await report(...args);
+  assert.equal(preview.violations.length, 2);
+  await assert.rejects(run(...args, "--apply"), /ADR number/);
+  assert.ok(!existsSync(file(PROVENANCE)));
+  const paths = preview.create.filter(n => /adr\/000[23]-/.test(n));
+  assert.equal(paths.length, 2);
+  const exclusions = [...paths, "docs/README.md"];
+  await assert.rejects(run(...args, "--exclude", "docs/*", "--apply"), /exact path/);
+  await report(...args, ...exclusions.flatMap(n => ["--exclude", n]), "--apply");
+  const snapshot = read(PROVENANCE);
+  assert.deepEqual(JSON.parse(snapshot).adoption.excluded, exclusions);
+  assert.equal((await report("audit")).code, 0);
+  assert.equal((await run("upgrade", "--apply")).code, 0);
+  assert.equal(read(PROVENANCE), snapshot);
+  for (const name of exclusions) assert.ok(!existsSync(file(name)));
+  for (const page of ["docs/ENGINEERING.md", "docs/adr/README.md"]) {
+    assert.doesNotMatch(read(page), /000[23]-/);
+    assert.match(read(page), /0001-/);
+  }
+  assert.equal(read("docs/adr/0002-storage.md"), "old decision");
+});
+
+test("alternative hooks prevent duplicate setup before any write", async t => {
+  const { file, write, run, config, report } = setup(t);
+  mkdirSync(file(".husky"));
+  write("lefthook.yml", "pre-commit:");
+  write("package.json", JSON.stringify({ devDependencies: { "simple-git-hooks": "1" } }));
+  const inspection = await report("inspect");
+  assert.deepEqual(inspection.hookManagers, ["simple-git-hooks", "husky", "lefthook"]);
+  const args = ["adopt", "--modules", "hooks", "--config", config];
+  await assert.rejects(run(...args, "--apply"), /hook manager/);
+  assert.ok(!existsSync(file(".githooks")));
+  const skip = (await report(...args)).create.filter(n => n.startsWith(".githooks/") || n === "scripts/setup-hooks.sh");
+  await report(...args, ...skip.flatMap(n => ["--exclude", n]), "--apply");
+  await run("upgrade", "--apply");
+  assert.ok(existsSync(file("scripts/check-commit-messages.sh")));
+  assert.ok(!existsSync(file(".githooks")));
+});

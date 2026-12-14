@@ -72,7 +72,7 @@ npx skills add bhoudebert/project-foundation
 | **Starting from an existing repository** | [Inspect it and extract a preset](docs/guides/presets.md#start-from-a-project-you-already-like) with evidence from local checks, hooks and CI |
 | **Sharing team standards** | [Create, version and reuse a preset](docs/guides/presets.md) |
 | **Starting a project** | [Start a new project](docs/guides/new-project.md) |
-| **Adding it to an existing repository** | [Adopt selected modules and audit local differences](docs/guides/existing-repository.md) |
+| **Adding it to an existing repository** | [Compare a preset before adoption and review local differences](docs/guides/existing-repository.md) |
 | **Keeping several languages in one repository** | [Set up a monorepo](docs/guides/monorepo.md) |
 | **Wondering what your agents will do** | [How your agents will behave](docs/guides/working-with-agents.md) |
 | **Someone who reads every sentence** | [Concepts](docs/concepts.md), the [command reference](docs/cli.md), [every generated file](docs/generated-files.md) |

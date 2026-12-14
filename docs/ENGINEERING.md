@@ -16,7 +16,9 @@ the checkout and imports verified files only. See [ADR 0006](adr/0006-skills.md)
 list of preserved paths prevents upgrades from taking over project files, including
 append-only files. Accepted differences store digests and reasons. Audit compares
 the current plan and repository without applying changes. A digest covers bytes,
-or the link text for a symbolic link. See [ADR 0012](adr/0012-adoption.md).
+or the link text for a symbolic link. Exact exclusions filter the plan before adoption, audit and upgrade.
+The pre-adoption audit uses an explicit preset without storing it. See
+[ADR 0012](adr/0012-adoption.md) and [ADR 0013](adr/0013-preflight.md).
 
 ## Local inspection
 
