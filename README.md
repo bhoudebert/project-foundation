@@ -72,6 +72,7 @@ npx skills add bhoudebert/project-foundation
 | You are… | Go to |
 | --- | --- |
 | **New to this** | [Start here](docs/start-here.md): the idea in plain words, then the [quickstart](docs/getting-started.md) |
+| **Choosing agent skills** | [Browse the catalogue](docs/skills.md) and [configure team recommendations](docs/cli.md#skills) |
 | **Sharing team standards** | [Create, version and reuse a preset](docs/guides/presets.md) |
 | **Starting a project** | [Start a new project](docs/guides/new-project.md) |
 | **Adding it to an existing repository** | [Add it without losing anything](docs/guides/existing-repository.md) |
@@ -125,7 +126,7 @@ project-foundation upgrade --set nix=true --apply    # change a choice, update t
 
 **Does it overwrite my files?** No. A file that exists is skipped and listed; `.gitignore` only gains lines.
 **Do contributors need the skill?** No. The rules, hooks and CI are plain files in the repository.
-**Is a model involved?** Not in generating: it is a Node script with no runtime dependencies. Selecting or refreshing a GitHub preset uses Git over HTTPS.
+**Is a model involved?** Not in generating: it is a Node script with no runtime dependencies. Selecting or refreshing a GitHub preset uses Git over HTTPS. Explicit skill installation uses npx.
 **Does it change GitHub settings?** No. It lists the commands and you run them.
 
 More in the [site](https://bhoudebert.github.io/project-foundation/) and in [Troubleshooting](docs/troubleshooting.md).

@@ -2,6 +2,14 @@
 
 How `project-foundation` is built, and how to change it.
 
+## Skill inventory
+
+`scripts/lib/catalog.mjs` folds the bundled catalogue, recorded preset and optional project file
+into one inventory. A separate policy pass determines selection. Inventory changes do not change
+the template hash. The docs builder reads the bundled JSON directly. The installer in `scripts/lib/project-skills.mjs` stages downloads outside
+the checkout and imports verified files only. See [ADR 0006](adr/0006-skills.md) and
+[ADR 0007](adr/0007-project-skills.md).
+
 ## Preset resolution
 
 `scripts/lib/presets.mjs` reads one data file from disk or a tagged Git commit using a temporary

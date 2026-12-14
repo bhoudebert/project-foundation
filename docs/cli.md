@@ -7,6 +7,87 @@ project-foundation <command> [options]
 `my-skills` is an alias of the same command. Every command works on the current folder, or on `--target <folder>`. Without
 installing anything: `npx github:bhoudebert/project-foundation <command>`. From a clone: `node skills/project-foundation/scripts/foundation.mjs <command>`.
 
+## Skills
+
+Browse the [bundled catalogue](skills.md) without a project. Inside a repository, Foundation
+reads its recorded preset and optional `foundation.skills.json` at the project root.
+The same two fields are allowed at the top level of a preset's `foundation.json`.
+
+```json
+{
+  "catalog": {
+    "mode": "extend",
+    "exclude": ["pdf"],
+    "skills": {
+      "frontend-design": { "source": "acme/design", "skill": "frontend-design" },
+      "erp": { "source": "acme/internal-skills", "skill": "erp" }
+    }
+  },
+  "skills": {
+    "required": ["erp"],
+    "recommended": ["frontend-design"],
+    "excluded": ["systematic-debugging"],
+    "forbidden": ["webapp-testing"]
+  }
+}
+```
+
+This example replaces the design source and adds ERP. Substitute your own repositories.
+Omit either field when you only need inventory or policy. IDs use lowercase letters, digits,
+underscores and hyphens. The provider accepts GitHub `owner/repo`, with a compatible standalone SKILL.md. The temporary home can limit access to
+private repositories that rely on credentials in a personal Git configuration. Add `ref` with a full 40-character commit for reproducible selection.
+An unpinned definition follows the repository on first install. Commit `skills-lock.json` to
+share the resolved revision. Keep credentials out of configuration.
+
+| Command | Result |
+| --- | --- |
+| `skills doctor` | Report project copies and Claude link state. Does not inspect personal skills or plugins. |
+| `skills catalog` or `skills list` | Show effective IDs, policy, origin, source and local state. |
+| `skills info <id>` | Inspect an entry, including which layer it replaced. |
+| `skills check` | Exit 1 for missing required skills, changed sources or forbidden installations. |
+| `skills add <id> ...` | Preview specific installations. |
+| `skills sync` | Preview required installations only. |
+
+Use `--target <project>` to select a repository. Only `add` and `sync` with `--apply` install skills.
+Use the Git repository root. Foundation stages each named skill with `npx --yes skills@1.11.0 add`
+in a temporary workspace with a temporary home. It verifies the source, requested commit and
+content hash before importing that skill directory and merging its version 2 lock entry.
+The download uses the network. Review each source as code with agent permissions.
+A changed source, upstream name or pinned revision needs the exact `--accept-source` argument
+shown in the preview. Review the diff before committing. A provider failure can leave earlier
+installs in place. Check the lock and rerun the preview. Restore a missing optional entry with `skills add <id> --apply`.
+
+### Project agent paths
+
+The default destination is `.agents/skills/<id>`. Codex, Gemini CLI and GitHub Copilot
+share it. The provider uses its Codex layout inside the temporary workspace to obtain this
+directory. This does not install Codex. The optional `--agent` values are `codex`, `gemini-cli`,
+`github-copilot` and `claude-code`. Selecting a shared path does not limit discovery to one agent.
+
+```sh
+project-foundation skills doctor
+project-foundation skills add ponytail --agent claude-code
+project-foundation skills add ponytail --agent claude-code --apply
+```
+
+For Claude Code this adds a relative link under `.claude/skills/` to the same repository copy.
+An existing managed copy can be linked without a download. The filesystem must support symlinks.
+Review any occupied path yourself. The flag also works with `skills sync`. Foundation never
+installs global skills or plugins. A shared file path does not guarantee that an agent supports
+every tool, dependency or instruction mentioned in the skill.
+
+### Inheritance and policy
+
+- Foundation supplies available skills. A preset and then a project extend the inventory by default.
+  Each redefinition replaces a whole entry. `catalog.exclude` removes inherited IDs.
+  `"mode": "replace"` starts that layer with an empty inventory.
+- Policies accumulate independently. `required` joins sync, `recommended` appears during setup,
+  `excluded` hides a suggestion while allowing explicit add, and `forbidden` blocks installation
+  by ID through Foundation. Replacing the inventory cannot redirect or discard a required skill.
+- `init`, `status` and `upgrade` report policy without installing. Status also returns 1 for skill drift.
+  Removing an entry never uninstalls files. Review obsolete installations separately. Enforcement
+  covers project IDs managed through Foundation. Global installations and other installers are outside its scope.
+
 ## Presets
 
 [Share a preset](guides/presets.md) for a complete example. A source is a directory
@@ -170,5 +251,5 @@ overrides go at the root.
 ---
 **Documentation:** [Start here](./start-here.md) · [Guides](./guides/new-project.md) · [Concepts](./concepts.md) · [Reference](./cli.md) · [Glossary](./glossary.md) · [All pages](./README.md)
 
-← [Concepts](./concepts.md) · [Every generated file](./generated-files.md) →
+← [Concepts](./concepts.md) · [Skill catalogue](./skills.md) →
 <!-- docs-nav:end -->

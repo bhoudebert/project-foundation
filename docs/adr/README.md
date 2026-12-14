@@ -10,6 +10,8 @@ Why the system is shaped the way it is. New records use
 | [0003](0003-one-agent-instruction-file.md)                       | One agent instruction file for every agent                | accepted |
 | [0004](0004-diataxis.md) | Organise documentation by reader need | proposed |
 | [0005](0005-presets.md) | Record a resolved preset in project provenance | proposed |
+| [0006](0006-skills.md) | Separate skill selection from installation | proposed |
+| [0007](0007-project-skills.md) | Isolate skill downloads and scope changes to a checkout | proposed |
 
 <!-- docs-nav:start -->
 ---

@@ -33,6 +33,8 @@ documents that explain it. Choose the question you need answered.
 
 ## Reference
 
+- [Skill catalogue](skills.md) · Browse the bundled selection and review its sources.
+
 - [Command reference](cli.md): every command, option, answer and environment variable.
 - [Every generated file](generated-files.md): what each one is, and when it appears.
 - [Glossary](glossary.md): plain definitions of the words used.

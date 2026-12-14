@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
+import { resolveCatalog } from "./catalog.mjs";
 import { parseRemote } from "./interview.mjs";
 import { UserError, readJson } from "./answers.mjs";
 
@@ -21,7 +22,7 @@ export function validate(data) {
   if (!object(data) || typeof data.name !== "string" || !identifier.test(data.name) ||
       typeof data.version !== "string" || !version.test(data.version)) fail("Expected a preset name and version X.Y.Z");
   for (const key of Object.keys(data)) {
-    if (!["name", "version", "defaults", "instructions", "templates"].includes(key)) fail("Unknown preset key: " + key);
+    if (!["name", "version", "defaults", "instructions", "templates", "catalog", "skills"].includes(key)) fail("Unknown preset key: " + key);
   }
   if (!object(data.defaults) || !object(data.templates ?? {}) || typeof (data.instructions ?? "") !== "string") fail("Invalid preset fields");
   for (const [key, value] of Object.entries(data.defaults)) {
@@ -33,6 +34,7 @@ export function validate(data) {
   for (const [dest, text] of Object.entries(data.templates ?? {})) {
     if (!pages.includes(dest) || typeof text !== "string" || !text.trim()) fail("Invalid preset template: " + dest);
   }
+  resolveCatalog(data);
   return data;
 }
 
@@ -176,6 +178,7 @@ export async function manage(args, values, out, readProject, plan, asker) {
   }
   out(data.name + "@" + data.version + " validated");
   if (action === "preview") {
+    for (const item of resolveCatalog(data).entries.values()) out([item.id, item.origin, item.policy, item.source].join("  "));
     for (const entry of files) out(entry.dest);
     for (const entry of files) {
       if (entry.dest === "AGENTS.md" || data.templates?.[entry.dest]) out(entry.text);

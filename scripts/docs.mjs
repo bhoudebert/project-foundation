@@ -23,7 +23,7 @@ export const pagesInOrder = () => nav().flatMap((section) => section.pages);
 /** The first `# Title` of a Markdown file. */
 export const titleOf = (file) => {
   // The generated page may not exist yet on the first run: its title is the first line it will have.
-  const text = file === "docs/generated-files.md" ? generatedFilesPage().text : read(file);
+  const text = file === "docs/skills.md" ? skillCatalogue() : file === "docs/generated-files.md" ? generatedFilesPage().text : read(file);
   return /^# (.+)$/m.exec(text)?.[1].replace(/`/g, "") ?? path.basename(file);
 };
 
@@ -195,13 +195,37 @@ export function checkLinks() {
 }
 
 // ------------------------------------------------------------------------------------------------ commands
+function skillCatalogue() {
+  const { skills } = JSON.parse(readFileSync(path.join(SKILL, "assets/catalog.json"), "utf8"));
+  const lines = [
+    "# Skill catalogue", "",
+    "Browse these project skills offline. A team preset or project can change this list.",
+    "Run `project-foundation skills catalog` in your repository to see the effective selection.", "",
+    "## Review a skill", "",
+    "```sh", "project-foundation skills info react-best-practices",
+    "project-foundation skills add react-best-practices", "```", "",
+    "Review the source and commit. Repeat the add command with `--apply` to install for this project.",
+    "See [skill configuration](cli.md#skills) for exclusions, required skills and source changes.", "",
+    "## Bundled skills", "",
+    "Each source links to the selected revision. Skills use the shared project directory. Request a Claude Code link with `--agent claude-code`.",
+    "Review the upstream terms and any tools a skill requires before use.", "",
+  ];
+  for (const [id, skill] of Object.entries(skills)) {
+    lines.push("### " + id, "", skill.description, "",
+      skill.category + " · " + skill.tags.join(", ") + " · " + skill.license, "",
+      "[" + skill.source + "](https://github.com/" + skill.source + "/tree/" + skill.ref + ") · `" +
+      skill.skill + "` · `" + skill.ref.slice(0, 10) + "`", "");
+  }
+  return lines.join("\n");
+}
+
 export function expected() {
   const files = new Map();
   const generated = generatedFilesPage();
   files.set("docs/generated-files.md", generated.text);
   const pages = pagesInOrder();
   for (const page of pages) {
-    const base = page === "docs/generated-files.md" ? generated.text : read(page);
+    const base = page === "docs/skills.md" ? skillCatalogue() : page === "docs/generated-files.md" ? generated.text : read(page);
     files.set(page, withNav(base, page));
   }
   return { files, problems: generated.problems };
