@@ -12,6 +12,7 @@
 // Preset releases can commit a version bump and tag it locally. Ordinary project generation
 // records the effective answers and generated file hashes in .project-foundation.json.
 import { execFileSync } from "node:child_process";
+import { adoption, destination } from "./lib/adoption.mjs";
 import { describeInspection, inspectRepository } from "./lib/inspect.mjs";
 import { skillsCommand, reportSkills } from "./lib/catalog.mjs";
 import { describe, manage, refresh, selectPreset, suggestedPreset, validate } from "./lib/presets.mjs";
@@ -281,12 +282,20 @@ export function upgrade({ target, apply = false, config, preset, mergeDocs = fal
   const overrides = config ?? provenance.overrides ?? provenance.answers;
   const answers = { ...generatedOn, ...preset?.data.defaults, ...overrides };
   const requested = provenance.modules ? new Set(provenance.modules) : null;
-  const { files } = plan(answers, requested, preset);
+  const { files } = plan(answers, provenance.adoption ? null : requested, preset);
+  if (provenance.adoption) {
+    for (const file of files) {
+      if (!requested.has(file.module) || provenance.adoption.preserved.includes(file.dest)) continue;
+      destination(target, file.dest);
+      destination(target, file.dest + ".upstream");
+    }
+  }
   const bases = mergeDocs ? priorMarkdown(provenance, requested) : new Map();
   const result = { documents: [], unchanged: [], update: [], conflict: [], edited: [], new: [], missing: [], applied: [], merged: [], notes: [] };
   const recordedNow = { ...provenance.files };
   const pending = {};
   for (const file of files) {
+    if (provenance.adoption && (!requested.has(file.module) || provenance.adoption.preserved.includes(file.dest))) continue;
     if (file.merge) {
       // Lines are only ever added to these files, never changed or removed: the user's own lines stay.
       const dest = path.join(target, file.dest);
@@ -416,6 +425,9 @@ function foundationHint(target, answers, out) {
 
 const USAGE = `Usage: project-foundation <command> [options]   (or: node foundation.mjs <command>)
 
+  adopt     [--target <repo>] [--preset <source>] [--config <answers>] [--modules <list>]
+            [--accept path=reason] [--json] [--apply]
+  audit     [--target <repo>] [--check-remote] [--json]
   inspect   [--target <repository>] [--json]
   preset    extract <name> --from <repository> --target <preset-directory> [--apply]
   skills    update project-foundation [--apply] [--agent <name>]
@@ -467,6 +479,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
     options: {
       preset: { type: "string" },
       org: { type: "string" },
+      accept: { type: "string", multiple: true },
       "accept-source": { type: "string", multiple: true },
       agent: { type: "string" },
       json: { type: "boolean" },
@@ -489,6 +502,14 @@ export async function main(argv, out = console.log, input = process.stdin) {
     },
     allowPositionals: true,
   });
+  if (command === "adopt" || command === "audit") {
+    return adoption(command, values, positionals, out, {
+      PROVENANCE, plan, sha256, skillVersion, skillSourceSha, templatesHash,
+      includesMerge: (local, file) => file.merge === "gitignore"
+        ? mergeGitignore(local, file.text) === local : local.includes(file.text.trim()),
+    });
+  }
+  if (values.accept) throw new UserError("--accept is for adopt");
   if (command === "inspect") {
     if (positionals.length || Object.keys(values).some(key => !["target", "json"].includes(key))) {
       throw new UserError("Expected inspect [--target <repository>] [--json]");
@@ -498,7 +519,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
     else describeInspection(report, out);
     return 0;
   }
-  if (values.json) throw new UserError("--json is for inspect");
+  if (values.json) throw new UserError("--json is for inspect, adopt or audit");
   const switching = command === "preset" && positionals[0] === "switch";
   const check = values["check-remote"] || values["preset-only"];
   if (switching && positionals.length !== 2) throw new UserError("Expected preset switch <source>");
