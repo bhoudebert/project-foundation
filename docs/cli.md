@@ -47,9 +47,10 @@ share the resolved revision. Keep credentials out of configuration.
 | `skills check` | Exit 1 for missing required skills, changed sources or forbidden installations. |
 | `skills add <id> ...` | Preview specific installations. |
 | `skills add project-foundation` | Preview a repository copy from bhoudebert/project-foundation. This reserved ID stays outside catalogue policy and sync. |
+| `skills update project-foundation` | Resolve official GitHub main and preview the revision for a clean, locked project installation. With `--apply`, verify the resolved commit before replacement. |
 | `skills sync` | Preview required installations only. |
 
-Use `--target <project>` to select a repository. Only `add` and `sync` with `--apply` install skills.
+Use `--target <project>` to select a repository. Only `add`, `update` and `sync` with `--apply` install skills.
 Use the Git repository root. Foundation stages each named skill with `npx --yes skills@1.11.0 add`
 in a temporary workspace with a temporary home. It verifies the source, requested commit and
 content hash before importing that skill directory and merging its version 2 lock entry.
@@ -108,7 +109,7 @@ by default. Untagged local directories use the working file.
 | `preset switch <source>` | Preview attaching or replacing the preset. Add `--apply` to write. |
 | `status --check-remote` | Compare the stored snapshot with the latest version at its source. |
 | `upgrade --check-remote` | Refresh the preset alongside core templates. |
-| `upgrade --merge-docs` | Attempt a Git three-way merge for Markdown in projects with a recorded preset. Combine with a refresh flag to fetch a new preset. Preview unless `--apply` is set. |
+| `upgrade --merge-docs` | Attempt a Git three-way merge for managed Markdown using verified core or preset bases. Combine with a refresh flag to fetch a new preset. Preview unless `--apply` is set. |
 | `upgrade --preset-only` | Refresh only the preset. Core templates must already be current, as for switch. |
 | `upgrade --core-only` | Use the recorded preset offline, the default. |
 

@@ -5,6 +5,12 @@ when it would be used. An idea that cannot be described in those terms is not re
 
 ## Next
 
+- **Reuse an existing quality command.** When adopting a repository, let teams keep a working
+  check such as `make check` across CI, hooks and agent instructions, including unrecognized stacks.
+- **More stack profiles.** Evaluate .NET, PHP with Composer and Ruby with Bundler for teams
+  starting projects. Check detection, installation, test commands, CI and dependency updates
+  against a working example for each profile.
+
 - **The spec reviewer for other stacks.** It assumes a `src/` layout and TypeScript test titles. Java, Rust and Python projects that
   want spec-driven development need configurable roots and test-title patterns.
 - **Spec-driven for monorepos**, once the reviewer knows layouts.
@@ -13,7 +19,7 @@ when it would be used. An idea that cannot be described in those terms is not re
 ## Later
 
 - A scheduled workflow that opens a pull request when a newer version of the skill exists (for organisations that keep many repositories).
-- Profiles for more stacks (.NET, Ruby, PHP) and more CI providers.
+- Additional CI providers for teams hosting outside GitHub.
 
 ## Not now
 

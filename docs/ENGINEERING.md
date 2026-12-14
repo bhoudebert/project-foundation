@@ -130,6 +130,7 @@ After editing a page, run `npm run docs`.
 
 An installed project copy reads its upstream commit from the Foundation entry in
 `skills-lock.json`. Without a matching commit, the revision is unknown. A source
-checkout can report its own HEAD. Preset Markdown merges verify the reconstructed
-base against the recorded file hash and retain the incoming template hash after
-a clean merge. See [ADR 0008](adr/0008-preset-merge.md).
+checkout can report its own HEAD. Core and preset Markdown merges verify the stored
+generated text against the recorded digest. Older projects can use a verified
+reconstruction. The incoming template becomes the next base after a clean merge.
+See [ADR 0008](adr/0008-preset-merge.md) and [ADR 0009](adr/0009-upgrade-bases.md).

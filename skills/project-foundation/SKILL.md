@@ -21,9 +21,11 @@ before passing `--accept-source`. Review the lock and installed files. Never sil
 recommendations during init or upgrade.
 
 When a project copy is requested but missing, preview `skills add project-foundation`.
-After a preset update, review `skills sync` separately. For independent Markdown edits,
-preview `upgrade --preset-only --merge-docs` before applying. Review the diff and
-handle remaining proposals manually.
+For an update, preview `skills update project-foundation`, then use `--apply` only when requested.
+Check the lock diff. Run template upgrades separately. After a preset update, review `skills sync` separately. For independent Markdown edits,
+preview `upgrade --merge-docs` (add `--preset-only` for a preset refresh) before applying.
+Review the diff, resolve any markers in the proposal, then remove the reviewed sidecar
+and run `upgrade --apply` again to acknowledge the resolution.
 
 ## Shared presets
 
@@ -175,7 +177,7 @@ the new template next to a conflicting file as `<file>.upstream` for you to merg
 file. A file that existed before the foundation was applied is the repository's own and is never touched. `upgrade` also adds missing lines to `.gitignore` (and the spec-review block to
 `.env.example`) when the answers now need them, never removing yours. To change a choice, run `upgrade --config new-answers.json
 --apply`: the new answers are saved in `.project-foundation.json`, so later runs start from them. The skill itself is
-updated by whatever installed it (`npx skills update`, or a `git pull` of the clone it is linked from).
+updated separately with `skills update project-foundation` for a locked project copy or via its original installer.
 
 ### 9. Optional: README badges
 
