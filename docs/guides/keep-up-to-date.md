@@ -13,11 +13,17 @@ project-foundation status
 It says which version generated the repository, which version you have installed, and whether the templates changed in between (exit
 code 1 when they did).
 
-To update the skill itself:
+For a repository copy installed from the official GitHub source, use Foundation 0.7.3 or later.
 
 ```bash
-npx skills update        # the skill, from where you installed it
+project-foundation skills doctor
+project-foundation skills update project-foundation
+project-foundation skills update project-foundation --apply
 ```
+
+Both update commands check the current main revision online. Review the printed commits and
+the project lock diff. A modified or unmanaged copy needs manual review. For the first update
+from an older CLI, use your original installer. Run the new CLI separately to update templates.
 
 A skill installed from a local clone is not checked by `npx skills check`; install from GitHub (`npx skills add bhoudebert/project-foundation`)
 for that to work.
@@ -49,7 +55,16 @@ project-foundation upgrade --apply
 ```
 
 It writes the updated and new files and leaves `<file>.upstream` beside each conflict. It never overwrites a file you edited. Merge what
-you want from each `.upstream`, delete it, and commit.
+you want from each `.upstream`, delete it, then repeat `upgrade --apply` to acknowledge the review.
+
+For independent Markdown edits, preview `upgrade --merge-docs` before applying with the
+same flag and `--apply`. Review the merged diff. If edits overlap, the local page stays
+untouched. Resolve the markers in the adjacent proposal, keeping the changes already
+merged there. Check the result before copying it back and removing the proposal.
+
+Older projects may need a manual merge once if the original template cannot be verified.
+Commit the updated provenance with the documents. Repeating an unchanged upgrade
+leaves the timestamp and file untouched.
 
 Do this on a branch (`chore/update-project-foundation`), in its own pull request, never mixed into other work. If the skill itself is
 committed in your repository, its update is a separate commit and pull request too.

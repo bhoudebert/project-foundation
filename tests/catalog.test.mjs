@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { realpathSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { resolveCatalog, skillsCommand } from "../skills/project-foundation/scripts/lib/catalog.mjs";
@@ -180,4 +180,40 @@ test("explicit Foundation bootstrap uses the project installer and can link Clau
   assert.equal(add(true), 0);
   assert.equal(downloads, 1);
   assert.equal(realpathSync(path.join(root, ".claude/skills/project-foundation")), path.join(root, ".agents/skills/project-foundation"));
+});
+
+test("doctor and isolated Foundation update respect pins, local edits and repeated calls", t => {
+  const { root, lock, out, logs } = setup(t);
+  const id = "project-foundation";
+  const old = "1".repeat(40);
+  const revision = "2".repeat(40);
+  const seed = (dir, commit) => {
+    const folder = path.join(dir, ".agents/skills", id);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(path.join(folder, "SKILL.md"), "# hi\n");
+    save(path.join(dir, "skills-lock.json"), { version: 2, skills: { [id]: {
+      sourceType: "github", source: "bhoudebert/project-foundation", commit,
+      computedHash: "93c36952d8843b33e68ae970ebabcc03e1687c9bb0dd1ecaf357060318952f55",
+    } } });
+  };
+  seed(root, old);
+  skillsCommand(root, undefined, ["doctor"], {}, out);
+  assert.ok(logs.some(line => line.startsWith(id) && line.includes("installed")));
+  let downloads = 0;
+  const update = (apply, received = revision) => skillsCommand(root, undefined, ["update", id], { apply }, out, (dir, args) => {
+    assert.notEqual(root, dir);
+    assert.equal(args[3], "bhoudebert/project-foundation@" + revision);
+    downloads++;
+    seed(dir, received);
+  }, () => revision);
+  assert.equal(update(false), 0);
+  assert.equal(downloads, 0);
+  assert.throws(() => update(true, old), /Unexpected skill/);
+  assert.equal(JSON.parse(readFileSync(lock)).skills[id].commit, old);
+  assert.equal(update(true), 0);
+  assert.equal(update(true), 0);
+  assert.equal(downloads, 2);
+  assert.equal(JSON.parse(readFileSync(lock)).skills[id].commit, revision);
+  writeFileSync(path.join(root, ".agents/skills", id, "SKILL.md"), "mine");
+  assert.throws(() => update(true), /clean, locked/);
 });

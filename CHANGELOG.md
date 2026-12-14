@@ -2,6 +2,12 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.7.3
+
+- Keep provenance unchanged on repeated upgrades and store verified Markdown bases for future core and preset updates.
+- Keep independent edits in conflict proposals and preserve outstanding reviews.
+- Include Foundation in `skills doctor` and update its locked project copy with `skills update project-foundation`.
+
 ## 0.7.2
 
 - Report the installed Foundation revision from its lock and validate the proposed preset version.

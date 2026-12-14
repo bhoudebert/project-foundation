@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { statSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { skillSourceSha, main, PROVENANCE } from "../skills/project-foundation/scripts/foundation.mjs";
@@ -199,4 +199,18 @@ test("a mismatched base hash prevents even a disjoint Markdown merge", async t =
   assert.equal(await run("upgrade", "--target", project, "--preset-only", "--merge-docs", "--apply"), 1);
   assert.equal(read(page), local);
   assert.match(read(page + ".upstream"), /Updated/);
+});
+
+test("every no-op upgrade mode preserves provenance bytes and mtime", async t => {
+  const { source, project, config, run } = setup(t);
+  await run("preset", "init", "team", "--target", source);
+  await run("init", "--preset", source, "--target", project, "--config", config);
+  const file = path.join(project, PROVENANCE);
+  const initial = read(file);
+  const time = statSync(file).mtimeMs;
+  for (const flags of [[], ["--core-only"], ["--check-remote"], ["--preset-only", "--merge-docs"]]) {
+    assert.equal(await run("upgrade", "--target", project, "--apply", ...flags), 0);
+    assert.ok(read(file) === initial, "unexpected provenance change " + flags);
+    assert.equal(statSync(file).mtimeMs, time);
+  }
 });

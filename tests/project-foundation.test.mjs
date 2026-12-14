@@ -579,6 +579,46 @@ describe("provenance, status and upgrade", () => {
     assert.ok(r.unchanged.includes("AGENTS.md"));
   });
 
+  test("core upgrades merge from stored bases and preserve partial proposals across retries", () => {
+    for (const conflict of [false, true]) {
+      const target = generate();
+      const p = provenance(target);
+      const file = "SECURITY.md";
+      const incoming = read(target, file);
+      const old = "# Old policy" + incoming.slice(incoming.indexOf("\n")) + "\nOld footer\n";
+      p.markdownBases[file] = old;
+      p.files[file] = sha(old);
+      save(target, p);
+      const local = old.replace("Old footer", conflict ? "Local footer" : "Old footer");
+      const edited = local.split("\n");
+      edited.splice(Math.floor(edited.length / 2), 0, "My local rule");
+      const mine = edited.join("\n");
+      writeFileSync(path.join(target, file), mine);
+      const apply = () => upgrade({ target, mergeDocs: true, apply: true });
+      const result = apply();
+      if (conflict) {
+        assert.ok(result.conflict.includes(file));
+        assert.equal(read(target, file), mine);
+        const proposal = read(target, file + ".upstream");
+        assert.match(proposal, /^# Security/);
+        assert.match(proposal, /My local rule/);
+        assert.match(proposal, /<<<<<<< local/);
+        writeFileSync(path.join(target, file + ".upstream"), "review in progress");
+        apply();
+        assert.equal(read(target, file + ".upstream"), "review in progress");
+        rmSync(path.join(target, file + ".upstream"));
+        writeFileSync(path.join(target, file), incoming + "My local rule\n");
+        assert.equal(apply().conflict.length, 0);
+      } else {
+        assert.ok(result.documents.includes(file));
+        assert.match(read(target, file), /^# Security/);
+        assert.match(read(target, file), /My local rule/);
+      }
+      assert.equal(provenance(target).markdownBases[file], incoming);
+      assert.equal(apply().applied.length, 0);
+    }
+  });
+
   test("upgrade tells a template change from a local edit", () => {
     const target = generate();
     // An older template: what was recorded and written was different from today's rendering.
