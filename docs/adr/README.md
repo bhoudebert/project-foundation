@@ -17,6 +17,7 @@ Why the system is shaped the way it is. New records use
 | [0010](0010-inspect.md) | Separate repository evidence from reusable defaults | proposed |
 | [0011](0011-inspection-evidence.md) | Explain repository observations before proposing team rules | proposed |
 | [0012](0012-adoption.md) | Adopt modules without taking ownership of existing files | proposed |
+| [0013](0013-preflight.md) | Separate provisional checks from recorded compliance | proposed |
 
 <!-- docs-nav:start -->
 ---
