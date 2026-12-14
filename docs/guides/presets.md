@@ -41,6 +41,36 @@ Local paths are absolute in the snapshot. Switch to a shared source before distr
 
 ## Start from a project you already like
 
+From the parent directory, inspect an existing project. It can be a plain working
+directory with no Foundation metadata. Review the evidence before extracting anything.
+
+```sh
+project-foundation inspect --target ./app
+project-foundation preset extract team --from ./app --target ./standards
+```
+
+Check the proposed JSON against the team's actual conventions. For example, a detected
+`flake.nix` proposes Nix. If only this project needs it, remove that default from the
+draft after creation. A check such as `make check` is a lead to investigate in this
+project. Foundation never runs the target or adds the command to the preset.
+
+When the preview looks right, create the draft outside the source.
+
+```sh
+project-foundation preset extract team --from ./app --target ./standards --apply
+project-foundation preset validate --target ./standards
+project-foundation preset preview --target ./standards
+```
+
+Review `standards/foundation.json` before versioning. If defaults are empty, add the
+conventions you want by hand. Keep only team-wide instructions and check every
+recommended skill. Repeat validation and preview after editing. The source project
+stays independent of Foundation. For limits, see [Repository inspection](../cli.md#repository-inspection).
+
+### Export recorded settings from a Foundation project
+
+Use export when the recorded setup answers are what you want to share.
+
 ```sh
 project-foundation preset export team --from ./app --target ./exported
 ```

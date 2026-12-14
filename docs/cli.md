@@ -90,6 +90,32 @@ every tool, dependency or instruction mentioned in the skill.
   Removing an entry never uninstalls files. Review obsolete installations separately. Enforcement
   covers project IDs managed through Foundation. Global installations and other installers are outside its scope.
 
+## Repository inspection
+
+`inspect [--target <directory>] [--json]` reads the local working tree. The default
+directory is the current one. It runs no project commands and makes no network calls.
+
+| Report field | Meaning |
+| --- | --- |
+| `managed`, `stacks` | Presence of Foundation metadata and profile hints from manifests up to three levels down |
+| `checks`, `review` | Root npm scripts and Make or Just targets named quality, check or test, plus files for manual review |
+| `defaults`, `evidence` | Candidate preset settings and the relative file supporting each one |
+| `recommended` | Installed catalogue skills matching the bundled source, name and pinned commit in a v2 lock |
+| `warnings` | Skipped oversized inputs, malformed JSON or a truncated workflow scan |
+
+Defaults can come from the loose origin HEAD ref, a Nix flake, Dependabot configuration,
+CodeQL init and release-please action references, a locked repository copy of Foundation,
+and enforced Commitlint header and body limits in JSON. Workflow matching is textual.
+The scanner checks the first 100 conventional YAML filenames in sorted order, skips
+symlinks and limits file reads to 512 KiB each. Review the results. Absence of evidence
+leaves a setting unspecified and the normal Foundation defaults still apply.
+
+`preset extract <name> --from <directory> --target <directory> [--apply]` previews
+a version 1.0.0 manifest. Only defaults and recommendations transfer. With `--apply`
+it creates a new `foundation.json` outside the source and refuses to replace an existing
+file. It does not initialize Git, publish a tag or install skills. Use
+[the preset guide](guides/presets.md) for a complete example.
+
 ## Presets
 
 [Share a preset](guides/presets.md) for a complete example. A source is a directory

@@ -10,6 +10,13 @@ the template hash. The docs builder reads the bundled JSON directly. The install
 the checkout and imports verified files only. See [ADR 0006](adr/0006-skills.md) and
 [ADR 0007](adr/0007-project-skills.md).
 
+## Local inspection
+
+`scripts/lib/inspect.mjs` collects local evidence separately from the interactive
+interview. The CLI exposes the report as text or JSON. Preset extraction takes only
+candidate defaults and matching catalogue recommendations into the existing manifest
+validator. See [ADR 0010](adr/0010-inspect.md).
+
 ## Preset resolution
 
 `scripts/lib/presets.mjs` reads one data file from disk or a tagged Git commit using a temporary
