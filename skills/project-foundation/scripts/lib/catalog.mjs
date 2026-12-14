@@ -171,6 +171,12 @@ export function skillsCommand(target, preset, [action = "catalog", ...names], op
   const includeFoundation = update || action === "doctor" || ["add", "info"].includes(action) && names.includes("project-foundation");
   const { items, violations } = inventory(target, preset, includeFoundation);
   checkAgent(options.agent);
+  if (action === "check" || action === "doctor") {
+    const scope = preset ? preset.data.name + "@" + preset.data.version : "no organization preset evaluated";
+    const count = items.filter(item => item.policy === "required").length;
+    const local = existsSync(path.join(target, "foundation.skills.json")) ? "foundation.skills.json" : "no project policy";
+    out("Skill policy: " + scope + ", " + count + " required, " + local + ".");
+  }
   if (action === "doctor") {
     if (names.length) fail("Unexpected skill IDs");
     out("Repository only. Codex, Gemini CLI and GitHub Copilot share .agents/skills. Claude Code uses .claude/skills.");

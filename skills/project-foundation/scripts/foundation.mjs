@@ -12,8 +12,8 @@
 // Preset releases can commit a version bump and tag it locally. Ordinary project generation
 // records the effective answers and generated file hashes in .project-foundation.json.
 import { execFileSync } from "node:child_process";
-import { adoption, destination } from "./lib/adoption.mjs";
-import { describeInspection, inspectRepository } from "./lib/inspect.mjs";
+import { adoption, destination, filterAdopted, collisions } from "./lib/adoption.mjs";
+import { describeInspection, inspectRepository, draftAnswers } from "./lib/inspect.mjs";
 import { skillsCommand, reportSkills } from "./lib/catalog.mjs";
 import { describe, manage, refresh, selectPreset, suggestedPreset, validate } from "./lib/presets.mjs";
 import { createHash } from "node:crypto";
@@ -243,7 +243,7 @@ function markdownBases(files, hashes, previous = {}) {
 
 function priorMarkdown(provenance, requested) {
   try {
-    const { files } = plan(provenance.answers, requested, provenance.preset);
+    const files = filterAdopted(plan(provenance.answers, requested, provenance.preset).files, provenance.adoption?.excluded);
     return new Map(files.filter(f => f.dest.endsWith(".md")).map(f => [f.dest, f.text]));
   } catch {
     // Older answers may not render with the installed engine. Never guess a base.
@@ -282,13 +282,17 @@ export function upgrade({ target, apply = false, config, preset, mergeDocs = fal
   const overrides = config ?? provenance.overrides ?? provenance.answers;
   const answers = { ...generatedOn, ...preset?.data.defaults, ...overrides };
   const requested = provenance.modules ? new Set(provenance.modules) : null;
-  const { files } = plan(answers, provenance.adoption ? null : requested, preset);
+  const files = filterAdopted(plan(answers, provenance.adoption ? null : requested, preset).files, provenance.adoption?.excluded);
   if (provenance.adoption) {
     for (const file of files) {
       if (!requested.has(file.module) || provenance.adoption.preserved.includes(file.dest)) continue;
       destination(target, file.dest);
       destination(target, file.dest + ".upstream");
     }
+  }
+  if (provenance.adoption) {
+    const issues = collisions(target, files.filter(f => requested.has(f.module) && !provenance.adoption.preserved.includes(f.dest)));
+    if (issues.length) throw new UserError(issues.join(", "));
   }
   const bases = mergeDocs ? priorMarkdown(provenance, requested) : new Map();
   const result = { documents: [], unchanged: [], update: [], conflict: [], edited: [], new: [], missing: [], applied: [], merged: [], notes: [] };
@@ -426,12 +430,12 @@ function foundationHint(target, answers, out) {
 const USAGE = `Usage: project-foundation <command> [options]   (or: node foundation.mjs <command>)
 
   adopt     [--target <repo>] [--preset <source>] [--config <answers>] [--modules <list>]
-            [--accept path=reason] [--json] [--apply]
-  audit     [--target <repo>] [--check-remote] [--json]
-  inspect   [--target <repository>] [--json]
+            [--accept path=reason] [--exclude path] [--json] [--apply]
+  audit     [--target <repo>] [--preset <source> --config <answers> --modules <list>] [--check-remote] [--json]
+  inspect   [--target <repository>] [--json | --answers]
   preset    extract <name> --from <repository> --target <preset-directory> [--apply]
   skills    update project-foundation [--apply] [--agent <name>]
-  skills    doctor | catalog | info <id> | check | add <id>... [--apply] | sync [--apply] [--agent <name>]
+  skills    check [--preset <source>] | doctor | catalog | info <id> | add <id>... [--apply] | sync [--apply] [--agent <name>]
   preset    init [name] | export [name] --from <project> | validate | preview | release [major|minor|patch]
             add <alias> <source> [--org <owner>] | list | switch <source> [--apply]
             --target <directory> selects the preset or project. Export and release preview until --apply.
@@ -479,6 +483,8 @@ export async function main(argv, out = console.log, input = process.stdin) {
     options: {
       preset: { type: "string" },
       org: { type: "string" },
+      answers: { type: "boolean" },
+      exclude: { type: "string", multiple: true },
       accept: { type: "string", multiple: true },
       "accept-source": { type: "string", multiple: true },
       agent: { type: "string" },
@@ -502,6 +508,8 @@ export async function main(argv, out = console.log, input = process.stdin) {
     },
     allowPositionals: true,
   });
+  if (values.answers && (command !== "inspect" || values.json)) throw new UserError("Expected inspect --answers");
+  if (values.exclude && command !== "adopt") throw new UserError("--exclude is for adopt");
   if (command === "adopt" || command === "audit") {
     return adoption(command, values, positionals, out, {
       PROVENANCE, plan, sha256, skillVersion, skillSourceSha, templatesHash,
@@ -511,11 +519,12 @@ export async function main(argv, out = console.log, input = process.stdin) {
   }
   if (values.accept) throw new UserError("--accept is for adopt");
   if (command === "inspect") {
-    if (positionals.length || Object.keys(values).some(key => !["target", "json"].includes(key))) {
-      throw new UserError("Expected inspect [--target <repository>] [--json]");
+    if (positionals.length || Object.keys(values).some(key => !["target", "json", "answers"].includes(key))) {
+      throw new UserError("Expected inspect [--target <repository>] [--json | --answers]");
     }
     const report = inspectRepository(values.target ?? ".");
-    if (values.json) out(JSON.stringify(report, null, 2));
+    if (values.answers) out(JSON.stringify(draftAnswers(values.target ?? ".", report), null, 2));
+    else if (values.json) out(JSON.stringify(report, null, 2));
     else describeInspection(report, out);
     return 0;
   }
@@ -528,7 +537,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
   if (values["core-only"] && command !== "upgrade") throw new UserError("--core-only is for upgrade");
   if (values["check-remote"] && !["upgrade", "status"].includes(command)) throw new UserError("--check-remote is for status or upgrade");
   if (values.apply && values["dry-run"]) throw new UserError("Choose --apply or --dry-run");
-  if (values.preset && command !== "init") throw new UserError("Use preset switch to change the project preset");
+  if (values.preset && command !== "init" && !(command === "skills" && ["check", "doctor"].includes(positionals[0]) && !values.apply)) throw new UserError("Use preset switch to change the project preset");
   if ((values["core-only"] && check) || (switching && check)) throw new UserError("Choose one upgrade mode");
   if (command === "preset" && !switching) {
     const asker = positionals[0] === "init" && !values.yes && (input.isTTY || values.interactive) ? lineAsker(input) : null;
@@ -541,7 +550,9 @@ export async function main(argv, out = console.log, input = process.stdin) {
   switch (command) {
     case "skills": {
       const target = path.resolve(values.target ?? ".");
-      const preset = existsSync(path.join(target, PROVENANCE)) ? readProvenance(target).preset : undefined;
+      const recorded = existsSync(path.join(target, PROVENANCE)) ? readProvenance(target).preset : undefined;
+      if (recorded && values.preset) throw new UserError("Project already has a recorded preset");
+      const preset = recorded ?? (values.preset ? selectPreset(values.preset) : undefined);
       return skillsCommand(target, preset, positionals, values, out);
     }
     case "version":

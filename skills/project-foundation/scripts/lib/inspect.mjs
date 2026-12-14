@@ -82,6 +82,21 @@ export function inspectRepository(source) {
     }
   }
   const pkg = json("package.json");
+  const hookManagers = [];
+  if (entry("openspec")?.isDirectory()) add("config", "OpenSpec", "openspec", ".");
+  for (const [manager, paths] of [
+    ["simple-git-hooks", [".simple-git-hooks.json", ".simple-git-hooks.js", "simple-git-hooks.js", "simple-git-hooks.cjs"]],
+    ["husky", [".husky", ".huskyrc", ".huskyrc.json"]],
+    ["lefthook", ["lefthook.yml", "lefthook.yaml", ".lefthook.yml", ".lefthook.yaml", "lefthook.toml"]],
+    ["pre-commit", [".pre-commit-config.yaml"]],
+  ]) {
+    const file = paths.find(name => has(name) || entry(name)?.isDirectory());
+    const declared = pkg[manager] || pkg.devDependencies?.[manager] || pkg.dependencies?.[manager];
+    if (file || declared) {
+      hookManagers.push(manager);
+      add("config", manager, file ?? "package.json", ".");
+    }
+  }
   const stacks = detectStacks(root).sort((a, b) => a.path.localeCompare(b.path));
   projectHints({ stacks: detectStacks(root, 3, true), pkg, json, read, has, add });
   const commitFile = [".commitlintrc.json", "commitlint.config.json"].find(has);
@@ -109,7 +124,7 @@ export function inspectRepository(source) {
     ".githooks/commit-msg", ".githooks/pre-push", "CONTRIBUTING.md", "SECURITY.md", "SUPPORT.md",
     "docs/README.md", ".github/pull_request_template.md", "foundation.skills.json", "skills-lock.json"].filter(has);
   const rated = rateFindings(findings);
-  return { managed: has(".project-foundation.json"), stacks, checks, findings: rated, review, defaults, evidence, recommended, warnings };
+  return { managed: has(".project-foundation.json"), stacks, checks, hookManagers, findings: rated, review, defaults, evidence, recommended, warnings };
 }
 
 export function describeInspection(report, out) {
@@ -124,4 +139,21 @@ export function describeInspection(report, out) {
   for (const file of report.review) out("Review manually " + file);
   for (const warning of report.warnings) out(warning);
   if (!Object.keys(report.defaults).length && !report.recommended.length) out("No reusable defaults detected. Review the project before sharing a preset.");
+}
+
+// Never infer executable content from scripts. Only suggest fixed command names.
+export function draftAnswers(target, hints) {
+  const slug = path.basename(path.resolve(target)).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const draft = { project_name: slug || null, project_slug: /^[a-z]/.test(slug) ? slug : null,
+    owner: null, repo: slug || null, description: null, ...hints.defaults };
+  if (hints.stacks.length > 1) {
+    draft.components = hints.stacks.map(({ path, profile }) => ({ path, profile, name: null }));
+  } else {
+    draft.profile = hints.stacks[0]?.profile ?? "other";
+    if (draft.profile === "node" && hints.findings.some(f => f.value === "OpenSpec")) draft.spec_driven = true;
+    const command = ["npm run quality", "pnpm quality", "yarn quality", "make check", "just check", "npm run check"]
+      .find(cmd => hints.checks.includes(cmd));
+    if (command) draft.quality_cmd = command;
+  }
+  return draft;
 }
