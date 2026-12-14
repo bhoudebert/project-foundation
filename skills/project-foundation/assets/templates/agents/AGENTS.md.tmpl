@@ -50,7 +50,10 @@ scope or its pull request, and each component's gate must pass.
 @@/unless@@4. **Tests with the code.** Deterministic logic gets unit tests; tests never call
    a paid or external service for real.
 5. **Quality gate before pushing:** `@@quality_cmd@@` must pass.
-6. **Docs with the change.** The README when the overview changes,
+6. **Docs with the change.** Use Diátaxis locally. Guide beginners through a working example in a tutorial,
+   solve a specific task in a how-to guide, list exact facts in reference and explain trade-offs in explanation.
+   Link affected pages from `docs/README.md`.
+   The README when the overview changes,
    `docs/ENGINEERING.md` when the architecture changes, `ROADMAP.md` when an
    idea is done or added, a decision record in `docs/adr/` for a significant
    architectural choice (a record is superseded, never rewritten).

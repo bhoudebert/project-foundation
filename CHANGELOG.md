@@ -2,6 +2,11 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.5.0
+
+- Foundation and generated projects use a [Diátaxis](https://diataxis.fr/) documentation index.
+  Run `upgrade` to preview the new index and links in an existing project.
+
 ## 0.4.0
 
 - `upgrade --set key=value` changes single answers on top of the recorded ones (`upgrade --set nix=true --apply`).

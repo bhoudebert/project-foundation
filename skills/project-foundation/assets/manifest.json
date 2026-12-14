@@ -119,6 +119,10 @@
       "summary": "The path from idea to release (docs/EVOLVING.md), an architecture skeleton, and architecture decision records with a template and two seed records",
       "files": [
         {
+          "src": "decisions/docs-index.md.tmpl",
+          "dest": "docs/README.md"
+        },
+        {
           "src": "decisions/EVOLVING.md.tmpl",
           "dest": "docs/EVOLVING.md"
         },

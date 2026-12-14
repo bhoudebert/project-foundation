@@ -23,7 +23,7 @@ Two ideas shape everything, and keep them when you adapt anything:
 | --- | --- | --- |
 | `agent-instructions` | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, path-specific Copilot files; per component in a monorepo | every agent reads its own file; all lead to the same rules |
 | `community` | `README`, `CONTRIBUTING` (workflow drawing, "what do I do", "what is checked where"), `SECURITY`, `SUPPORT`, `CODE_OF_CONDUCT`, `LICENSE`, `ROADMAP`, `.editorconfig`, `.gitignore`, toolchain pins | a newcomer, human or agent, can act without asking |
-| `decisions` | `docs/EVOLVING.md`, `docs/ENGINEERING.md`, `docs/adr/` with a template and three seed records | the path from idea to release, and the reasons behind it |
+| `decisions` | `docs/README.md`, `docs/EVOLVING.md`, `docs/ENGINEERING.md`, `docs/adr/` with a template and three seed records | the path from idea to release, and the reasons behind it |
 | `github` | PR template, issue templates, `CODEOWNERS`, Dependabot | the maintainer's review is structured, dependencies stay current |
 | `ci` | one `CI` workflow (a job per component, one required `Quality gate`), PR title check, CodeQL | the rule that cannot be skipped |
 | `release` | release-please workflow and config | a release is one merge |
@@ -100,6 +100,7 @@ generated file; the one rule is that `quality_cmd` runs everything CI runs.
 
 Every `<!-- ... -->` comment in the generated documents asks for something only this project knows: the product status, the
 code conventions a newcomer gets wrong (`AGENTS.md`, "Code conventions"), what the software reaches (`SECURITY.md`), the
+documentation index (`docs/README.md` — link a guided first success, task recipes, exact facts and design rationale from local sources),
 overview and rules the code enforces (`docs/ENGINEERING.md`), what helps most (`CONTRIBUTING.md`). Fill the ones you can
 answer from the code and the conversation, and never invent facts for the rest. Leave those comments in place, and end your
 report with the list (`grep -rn "<!--" --include="*.md" .` finds them) so the user knows what is still theirs to write. A few

@@ -73,5 +73,5 @@ repository.
 ---
 **Documentation:** [Start here](../start-here.md) · [Guides](./new-project.md) · [Concepts](../concepts.md) · [Reference](../cli.md) · [Glossary](../glossary.md) · [All pages](../README.md)
 
-← [Getting started](../getting-started.md) · [Add it to a repository you already have](./existing-repository.md) →
+← [Getting started](../getting-started.md) · [Organise project documentation](./documentation.md) →
 <!-- docs-nav:end -->

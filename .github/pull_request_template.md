@@ -17,5 +17,5 @@
 
 - [ ] ADR when the shape of the system changes
 - [ ] Tests with the code; `npm test` passes
-- [ ] Docs updated (README, `docs/ENGINEERING.md`, roadmap) where the change makes them stale
+- [ ] Affected tutorials, how-to guides, reference and explanation updated (README, `docs/ENGINEERING.md`, roadmap) where the change makes them stale
 - [ ] Commits and PR title follow Conventional Commits

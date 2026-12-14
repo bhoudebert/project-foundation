@@ -4,9 +4,10 @@
     "pages": ["docs/README.md", "docs/start-here.md", "docs/getting-started.md"]
   },
   {
-    "title": "Guides",
+    "title": "How-to guides",
     "pages": [
       "docs/guides/new-project.md",
+      "docs/guides/documentation.md",
       "docs/guides/existing-repository.md",
       "docs/guides/monorepo.md",
       "docs/guides/keep-up-to-date.md",
@@ -15,7 +16,7 @@
     ]
   },
   {
-    "title": "Concepts",
+    "title": "Explanation",
     "pages": ["docs/concepts.md"]
   },
   {

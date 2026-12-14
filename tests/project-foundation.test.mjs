@@ -544,6 +544,34 @@ describe("provenance, status and upgrade", () => {
     assert.match(lines.join("\n"), /run `upgrade`/);
   });
 
+  test("init keeps an existing documentation index", () => {
+    const target = fresh("docs");
+    mkdirSync(path.join(target, "docs"), { recursive: true });
+    writeFileSync(path.join(target, "docs/README.md"), "# Local");
+    init({ target, config: { ...BASE, profile: "node" } });
+    assert.equal(read(target, "docs/README.md"), "# Local");
+  });
+
+  test("upgrade previews and adds the index, then preserves project edits", () => {
+    const target = generate();
+    const file = "docs/README.md";
+    const p = provenance(target);
+    delete p.files[file];
+    save(target, p);
+    rmSync(path.join(target, file));
+    assert.ok(upgrade({ target }).new.includes(file));
+    assert.ok(!existsSync(path.join(target, file)));
+    upgrade({ target, apply: true });
+    assert.match(read(target, "README.md"), /docs\/README\.md/);
+    assert.ok(!read(target, file).includes("diataxis.fr"));
+    for (const heading of ["Tutorials", "How-to guides", "Reference", "Explanation"]) {
+      assert.ok(read(target, file).includes("## " + heading));
+    }
+    writeFileSync(path.join(target, file), "# Local");
+    upgrade({ target, apply: true });
+    assert.equal(read(target, file), "# Local");
+  });
+
   test("upgrade has nothing to do right after init", () => {
     const target = generate();
     const r = upgrade({ target });

@@ -13,7 +13,7 @@ read only this file, such as code review; it must stay under about 4,000 charact
 @@/if@@@@#unless spec_driven@@- A significant architectural choice gets a decision record in `docs/adr/`; read the existing records before changing what they cover.
 @@/unless@@- Stage only the files of your task (`git add <paths>`), never `git add -A` or `git commit -a`.
 - Tests go with the code; they never call a paid or external service for real.
-- Update the docs the change makes stale (README, `docs/ENGINEERING.md`, `ROADMAP.md`).
+- Update the docs the change makes stale (see `docs/README.md`, README, `docs/ENGINEERING.md`, `ROADMAP.md`).
 - Do not read, print or commit secrets or `.env`. Do not skip hooks or weaken checks.
 - Review: flag a behaviour change with no test or spec, a skipped check, a secret, an unrelated refactor, a missing decision record for an architectural choice.
 @@#if no_attribution@@- No attribution trailers or generated-by footers in commits or pull request text.
