@@ -29,6 +29,18 @@ and run `upgrade --apply` again to acknowledge the resolution.
 
 ## Adopt or audit a repository
 
+For an unmanaged project with a requested preset, use `inspect --json`, `inspect --answers`,
+`audit --preset <source> --json` and `skills check --preset <source>`. Do not treat
+a plain check as verification of unrecorded policies. A provisional audit needs reviewed
+answers. For read-only requests show the draft inline and stop before writing or installing.
+Compare language and existing tools manually. Check for OpenSpec, competing hook managers
+and occupied ADR numbers. Suggest exact repeated `--exclude <path>` flags for files outside
+team management. Never renumber existing records or silently waive differences.
+
+Before adopting a preset, review the audience of the repository. The entire preset snapshot
+and source will be stored in Git, even when the preset comes from a private repository.
+Keep internal rules out of public projects. Use a reviewed public preset or stop at preview.
+
 For gradual adoption, inspect first. Preview `adopt --modules <list> --json`.
 Use a reviewed init answers file for the accurate preview. Confirm the repository identity,
 scope and trusted quality command. Never automatically execute or copy inferred commands.
@@ -37,7 +49,7 @@ preserve and review, including existing CI and agent policy. Follow branch rules
 Use `--config <file> --modules <list> --apply` only for requested changes. Add later modules
 without repeating the preset. Keep Git settings, plugins and skill installations separate.
 
-For an audit alone, run `audit --json` and stop after reporting actionable differences,
+For an audit of a recorded project, run `audit --json` and stop after reporting actionable differences,
 explicit exceptions, overrides, and suggestions. Use `--check-remote` only for a requested
 freshness check. Exit 1 means findings. Never silently waive drift. For a reviewed exception
 in an adopted project use `adopt --modules <list> --accept 'path=reason' --apply` and audit again.

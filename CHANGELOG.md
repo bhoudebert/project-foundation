@@ -2,6 +2,12 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.9.1
+
+- Compare an unmanaged repository with a preset using read-only audit and skill checks.
+- Suggest draft answers, identify OpenSpec and existing hook managers, and flag disclosure of the preset snapshot.
+- Prevent duplicate decision numbers and competing hooks. Keep exact path exclusions across audits and upgrades.
+
 ## 0.9.0
 
 - Preview and adopt selected modules in existing repositories. Preserve local files through later upgrades.

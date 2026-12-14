@@ -3,6 +3,42 @@
 **Use this when** the repository has history, files and maybe its own CONTRIBUTING, CI or hooks. You want the shared rules without
 losing anything.
 
+## Check an organization preset before adoption
+
+From an unmanaged repository, compare a local preset without writing files.
+
+```sh
+project-foundation inspect --answers
+project-foundation audit --preset ../standards --json
+project-foundation skills check --preset ../standards
+```
+
+A provisional audit exits 1 even if all the estimated paths exist. Complete the draft
+in a separate answers file and repeat with `--config ../answers.json` for precise results.
+A plain skill check without a recorded preset cannot verify organization rules.
+
+Review the preset before applying it to a public repository. Foundation stores its
+entire snapshot and source in the project record. A private GitHub source still exposes
+the snapshot to readers of the project. Local sources also record an absolute path.
+Use a preset approved for the audience or stop at the read-only comparison.
+
+If an ADR number already exists, review the decision and exclude the proposed seed.
+For example, preview this selection before adding `--apply`.
+
+```sh
+project-foundation adopt --preset ../standards --config ../answers.json --modules decisions \
+  --exclude docs/adr/0002-conventional-commits-and-automated-releases.md
+```
+
+Repeat `--exclude` for each path. Foundation omits the corresponding seed links in
+its generated decision index and engineering page. Review other references manually.
+Use exclusions for paths you want to leave unmanaged. Use accepted exceptions
+for files that should be reviewed again when their contents change.
+
+Keep your current hook manager by omitting the hooks module. If you need only its
+CI scripts, exclude each competing hook and `scripts/setup-hooks.sh` during adoption.
+Check dependencies before excluding files. No Git settings are changed.
+
 ## Adopt a few modules at a time
 
 Start on a dedicated branch in an existing repository. Inspect it and preview

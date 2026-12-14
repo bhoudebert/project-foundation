@@ -44,7 +44,7 @@ share the resolved revision. Keep credentials out of configuration.
 | `skills doctor` | Report project copies and Claude link state. Does not inspect personal skills or plugins. |
 | `skills catalog` or `skills list` | Show effective IDs, policy, origin, source and local state. |
 | `skills info <id>` | Inspect an entry, including which layer it replaced. |
-| `skills check` | Exit 1 for missing required skills, changed sources or forbidden installations. |
+| `skills check [--preset <source>]` | Report the active policy and required count. Exit 1 for missing required skills, source changes or forbidden installations. Before a preset is recorded, check an explicit preset without saving it. The same option works with `skills doctor`. |
 | `skills add <id> ...` | Preview specific installations. |
 | `skills add project-foundation` | Preview a repository copy from bhoudebert/project-foundation. This reserved ID stays outside catalogue policy and sync. |
 | `skills update project-foundation` | Resolve official GitHub main and preview the revision for a clean, locked project installation. With `--apply`, verify the resolved commit before replacement. |
@@ -101,10 +101,16 @@ Both commands accept `--target <directory>` and `--json`. See the
 | `--preset <source>` | Resolve a team preset on first adoption. A remote source requires network access. |
 | `--config <answers.json>` | Use init answers. Required on first apply. Without it the initial preview estimates paths with placeholder identity and a provisional profile. |
 | `--modules <names>` | Comma-separated enabled modules from `list`. Required on apply. Later selections extend the recorded scope. |
+| `--exclude <path>` | Repeatable on adopt for exact generated paths of a newly selected module. Exclusions persist across adopt, audit and upgrade. No glob expansion. |
 | `--accept 'path=reason'` | Repeatable on adopt. Record a file exception only on apply. Use a public reason suitable for Git. |
 | `--apply` | Create absent files in newly selected modules and save provenance. No automatic skill installation or hook activation. |
 | `audit` | Read-only comparison against the installed templates, recorded answers and saved preset. Also works on projects created by init. |
+| `audit --preset <source> [--config <file>] [--modules <list>]` | Compare an unmanaged repository without writing. Without config, the comparison is provisional and exits 1. After adoption use the recorded scope. |
 | `audit --check-remote` | Explicitly check the saved preset source for changes. Requires a recorded preset. |
+
+The JSON fields `preflight` and `provisional` distinguish pre-adoption checks and inferred
+answers. Inferred previews include `suggestedAnswers`. The `excluded` list reports paths
+outside management. New ADRs with occupied numbers and competing hook installations block apply.
 
 Audit exits 0 for no actionable findings, 1 for differences and 2 for command errors.
 `review`, `missing`, `required` and `violations` describe actionable findings. These
@@ -116,17 +122,22 @@ Preview and apply report their actions separately from audit status.
 
 ## Repository inspection
 
-`inspect [--target <directory>] [--json]` reads the local working tree. The default
+`inspect [--target <directory>] [--json | --answers]` reads the local working tree. The default
 directory is the current one. It runs no project commands and makes no network calls.
 
 | Report field | Meaning |
 | --- | --- |
 | `managed`, `stacks` | Presence of Foundation metadata and profile hints from manifests up to three levels down |
+| `hookManagers` | Configuration or package hints for simple-git-hooks, Husky, Lefthook or pre-commit. Presence does not establish activation. |
 | `checks`, `review` | Root check candidates and files for manual review |
 | `findings` | Scoped observations with kind, value, file, optional line, confidence and reason. A matching root script or target can also include a workflow location in `corroboratedBy`. |
 | `defaults`, `evidence` | Candidate preset settings and the relative file supporting each one |
 | `recommended` | Installed catalogue skills matching the bundled source, name and pinned commit in a v2 lock |
 | `warnings` | Skipped oversized inputs, malformed JSON or a truncated workflow scan |
+
+`--answers` prints only a draft JSON configuration. Fill in null fields and check
+the identity, component names, stack and command before use. An OpenSpec directory
+suggests spec-driven mode for a single Node project. This hint stays out of preset extraction.
 
 A scope of `.` means the root. Component checks use relative directories. A workflow with
 working-directory settings has unknown scope (`null`). Review its directory hints separately.
