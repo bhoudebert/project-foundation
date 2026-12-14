@@ -8,10 +8,11 @@
 //   project-foundation list | version
 // Every command takes --target <folder> (default: the current folder); init also --modules a,b, --dry-run, --force, --yes.
 //
-// Node standard library only. Never changes git state (it only reads `git ls-files`, to warn about files that are tracked
-// although they are now ignored), never uses the network, never overwrites a file that exists unless --force is given. `init` records what it wrote in .project-foundation.json (the skill version and source commit,
-// the answers, a hash of every generated file), which is what lets `upgrade` tell a template change from a local edit.
+// Node standard library only. GitHub presets use Git on explicit selection or refresh.
+// Preset releases can commit a version bump and tag it locally. Ordinary project generation
+// records the effective answers and generated file hashes in .project-foundation.json.
 import { execFileSync } from "node:child_process";
+import { describe, manage, refresh, selectPreset, suggestedPreset, validate } from "./lib/presets.mjs";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -74,7 +75,8 @@ function expand(entries) {
 }
 
 /** Every file the answers produce, rendered, in memory. Nothing is written here. */
-export function plan(config, requested) {
+export function plan(config, requested, preset) {
+  const policy = preset && validate(preset.data);
   const manifest = readJson(path.join(ASSETS, "manifest.json"));
   const { root, components } = loadVariables(config);
   const files = [];
@@ -95,7 +97,9 @@ export function plan(config, requested) {
         if (seen.has(dest)) continue;
         seen.add(dest);
         // `raw` files (vendored code) are copied as they are: a template tag inside code would be a coincidence.
-        const text = entry.raw ? readFileSync(source, "utf8") : render(readFileSync(source, "utf8"), variables, entry.src);
+        let text = entry.raw ? readFileSync(source, "utf8") : render(readFileSync(source, "utf8"), variables, entry.src);
+        if (policy?.templates?.[dest]) text = render(policy.templates[dest], variables, dest);
+        if (dest === "AGENTS.md" && policy?.instructions) text += "\n## Organization instructions\n\n" + policy.instructions.trim() + "\n";
         files.push({ dest, text, merge: entry.merge, exec: Boolean(entry.exec), module: name });
       }
     }
@@ -137,9 +141,11 @@ export function trackedButIgnored(target) {
 
 // ------------------------------------------------------------------------------------------------ init
 
-export function init({ config, target, modules, dryRun = false, force = false }) {
+export function init({ config, preset, target, modules, dryRun = false, force = false }) {
   const requested = modules ? new Set(modules) : null;
-  const { root, files } = plan(config, requested);
+  const overrides = config;
+  config = { ...preset?.data.defaults, ...config };
+  const { root, files } = plan(config, requested, preset);
   const report = { created: [], replaced: [], merged: [], skipped: [], notes: [] };
   const written = {};
   for (const file of files) {
@@ -191,6 +197,7 @@ export function init({ config, target, modules, dryRun = false, force = false })
       // The date is part of what was generated (the decision records carry it): freeze it, or every later `upgrade` would
       // see the records as changed.
       answers: { today: root.today, year: root.year, ...config },
+      ...(preset && { preset, overrides }),
       files: written,
     };
     mkdirSync(target, { recursive: true });
@@ -212,14 +219,17 @@ const readProvenance = (target) => {
  * update: the file is as generated and the template changed, so it is safe to apply.
  * conflict: edited here and changed upstream. edited: edited here only, kept. new: a file the templates now produce.
  */
-export function upgrade({ target, apply = false, config }) {
+export function upgrade({ target, apply = false, config, preset }) {
   const provenance = readProvenance(target);
   // A repository generated before the date was recorded: the day it was generated is the date its records carry.
   const generatedOn = provenance.generatedAt ? { today: provenance.generatedAt.slice(0, 10), year: provenance.generatedAt.slice(0, 4) } : {};
-  const answers = { ...generatedOn, ...(config ?? provenance.answers) };
-  const { files } = plan(answers, provenance.modules ? new Set(provenance.modules) : null);
+  preset ??= provenance.preset;
+  const overrides = config ?? provenance.overrides ?? provenance.answers;
+  const answers = { ...generatedOn, ...preset?.data.defaults, ...overrides };
+  const { files } = plan(answers, provenance.modules ? new Set(provenance.modules) : null, preset);
   const result = { unchanged: [], update: [], conflict: [], edited: [], new: [], missing: [], applied: [], merged: [], notes: [] };
   const recordedNow = { ...provenance.files };
+  const pending = {};
   for (const file of files) {
     if (file.merge) {
       // Lines are only ever added to these files, never changed or removed: the user's own lines stay.
@@ -244,7 +254,10 @@ export function upgrade({ target, apply = false, config }) {
       continue;
     }
     const dest = path.join(target, file.dest);
-    const recorded = provenance.files[file.dest];
+    // Removing the proposal after review acknowledges its template, never the local edit.
+    const proposal = provenance.pendingPresetFiles?.[file.dest];
+    if (proposal && !existsSync(dest + ".upstream")) recordedNow[file.dest] = proposal;
+    const recorded = recordedNow[file.dest];
     const next = sha256(file.text);
     if (recorded === undefined) {
       if (!existsSync(dest)) {
@@ -258,13 +271,17 @@ export function upgrade({ target, apply = false, config }) {
       continue;
     }
     const local = sha256(readFileSync(dest, "utf8"));
-    if (local === recorded && next === recorded) result.unchanged.push(file.dest);
+    if (local === next && (preset || local === recorded)) {
+      recordedNow[file.dest] = next;
+      result.unchanged.push(file.dest);
+    }
     else if (local === recorded) {
       result.update.push(file.dest);
       if (apply) writeNew(dest, file, recordedNow, next, result);
     } else if (next === recorded) result.edited.push(file.dest);
     else {
       result.conflict.push(file.dest);
+      if (preset) pending[file.dest] = next;
       if (apply) {
         writeFileSync(`${dest}.upstream`, file.text);
         result.applied.push(`${file.dest}.upstream`);
@@ -278,6 +295,7 @@ export function upgrade({ target, apply = false, config }) {
       // New answers given with --config are the repository's answers from now on: otherwise the next `upgrade` would
       // render from the old ones and offer to undo what was just applied.
       answers,
+      ...(preset && { preset, overrides, pendingPresetFiles: pending }),
       files: recordedNow,
       // The recorded version moves forward only when nothing is left to merge by hand.
       ...(result.conflict.length ? {} : { version: skillVersion(), sourceSha: skillSourceSha(), templatesHash: templatesHash() }),
@@ -311,6 +329,12 @@ export function status(target) {
 
 const USAGE = `Usage: project-foundation <command> [options]   (or: node foundation.mjs <command>)
 
+  preset    init [name] | export [name] --from <project> | validate | preview | release [major|minor|patch]
+            add <alias> <source> [--org <owner>] | list | switch <source> [--apply]
+            --target <directory> selects the preset or project. Export and release preview until --apply.
+  init      --preset <alias|./path|github:owner/repo>[@X.Y.Z]
+  status    --check-remote to check the recorded preset source
+  upgrade   --check-remote | --preset-only | --core-only (offline by default)
   init      look at the repository, ask what cannot be seen, generate the files
               --config <answers.json>  skip the questions and use these answers
               --dry-run                list what would be written, write nothing
@@ -338,17 +362,23 @@ const hasNix = () => {
   }
 };
 
-function printList(title, items, trailer = "") {
+function printList(out, title, items, trailer = "") {
   if (!items.length) return;
-  console.log(`${items.length} file(s) ${title}${trailer}:`);
-  for (const item of items) console.log(`  ${item}`);
+  out(`${items.length} file(s) ${title}${trailer}:`);
+  for (const item of items) out(`  ${item}`);
 }
 
 export async function main(argv, out = console.log, input = process.stdin) {
   const [command, ...rest] = argv;
-  const { values } = parseArgs({
+  const { values, positionals } = parseArgs({
     args: rest,
     options: {
+      preset: { type: "string" },
+      org: { type: "string" },
+      from: { type: "string" },
+      "check-remote": { type: "boolean" },
+      "core-only": { type: "boolean" },
+      "preset-only": { type: "boolean" },
       config: { type: "string" },
       target: { type: "string" },
       modules: { type: "string" },
@@ -363,6 +393,23 @@ export async function main(argv, out = console.log, input = process.stdin) {
     },
     allowPositionals: true,
   });
+  const switching = command === "preset" && positionals[0] === "switch";
+  const check = values["check-remote"] || values["preset-only"];
+  if (switching && positionals.length !== 2) throw new UserError("Expected preset switch <source>");
+  if (values["preset-only"] && command !== "upgrade") throw new UserError("--preset-only is for upgrade");
+  if (values["core-only"] && command !== "upgrade") throw new UserError("--core-only is for upgrade");
+  if (values["check-remote"] && !["upgrade", "status"].includes(command)) throw new UserError("--check-remote is for status or upgrade");
+  if (values.apply && values["dry-run"]) throw new UserError("Choose --apply or --dry-run");
+  if (values.preset && command !== "init") throw new UserError("Use preset switch to change the project preset");
+  if ((values["core-only"] && check) || (switching && check)) throw new UserError("Choose one upgrade mode");
+  if (command === "preset" && !switching) {
+    const asker = positionals[0] === "init" && !values.yes && (input.isTTY || values.interactive) ? lineAsker(input) : null;
+    try {
+      return await manage(positionals, values, out, readProvenance, plan, asker);
+    } finally {
+      asker?.close();
+    }
+  }
   switch (command) {
     case "version":
       out(skillVersion());
@@ -380,13 +427,25 @@ export async function main(argv, out = console.log, input = process.stdin) {
       if (existsSync(path.join(target, PROVENANCE)) && !values.force) {
         throw new UserError(`${PROVENANCE} exists in ${target}: this repository was already set up. Use \`upgrade\` to bring it up to date, or --force to generate again`);
       }
+      const existing = existsSync(path.join(target, PROVENANCE)) ? readProvenance(target) : null;
+      if (existing && values.preset) throw new UserError("Use preset switch to change the project preset");
+      let preset = existing?.preset ?? (values.preset ? selectPreset(values.preset) : undefined);
+      if (preset) out("Preset: " + describe(preset));
       let config;
       if (values.config) config = readJson(values.config);
       else if (values.interactive || (input.isTTY && process.stdout.isTTY)) {
         const asker = lineAsker(input);
         try {
-          config = await interview(target, asker, { hasNix: hasNix(), out });
-          out(`\nAnswers:\n${JSON.stringify(config, null, 2)}\n`);
+          if (!existing && !preset) {
+            const suggestion = suggestedPreset(target);
+            if (suggestion && await asker.yesNo("Use organization preset " + suggestion + "?", false)) preset = selectPreset(suggestion);
+            if (preset) out("Preset: " + describe(preset));
+          }
+          config = await interview(target, asker, { hasNix: hasNix(), out, defaults: preset?.data.defaults });
+          for (const [key, value] of Object.entries(preset?.data.defaults ?? {})) {
+            if (config[key] === value && !(key === "codeql" && config.private)) delete config[key];
+          }
+          out(`\nAnswers:\n${JSON.stringify({ ...preset?.data.defaults, ...config }, null, 2)}\n`);
           if (!values.yes && !(await asker.yesNo(values["dry-run"] ? "Show what would be generated?" : "Generate the files?", true))) {
             out("Nothing written.");
             return 1;
@@ -400,6 +459,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
         throw new UserError("init needs --config <answers.json>, or a terminal to ask you the questions (or --interactive with answers on stdin)");
       }
       const report = init({
+        preset,
         config,
         target,
         modules: values.modules?.split(","),
@@ -407,19 +467,29 @@ export async function main(argv, out = console.log, input = process.stdin) {
         force: values.force,
       });
       const verb = values["dry-run"] ? "would be " : "";
-      printList(`${verb}created`, report.created);
-      printList(`${verb}replaced`, report.replaced);
-      printList(`${verb}merged into`, report.merged);
-      printList("already exist and were left alone (merge them by hand, or rerun with --force)", report.skipped);
+      printList(out, `${verb}created`, report.created);
+      printList(out, `${verb}replaced`, report.replaced);
+      printList(out, `${verb}merged into`, report.merged);
+      printList(out, "already exist and were left alone (merge them by hand, or rerun with --force)", report.skipped);
       for (const note of report.notes) out(`note: ${note}`);
       return 0;
     }
+    case "preset":
     case "upgrade": {
       const target = path.resolve(values.target ?? ".");
+      const current = readProvenance(target);
+      if ((switching || values["preset-only"]) && current.templatesHash !== templatesHash()) {
+        throw new UserError("Run upgrade --core-only --apply and resolve template changes first");
+      }
+      const preset = switching ? selectPreset(positionals[1]) : check ? refresh(current.preset) : current.preset;
+      if (current.preset) out("Recorded preset: " + describe(current.preset));
+      if (preset) out("Using preset: " + describe(preset));
+      const changed = preset && JSON.stringify(current.preset) !== JSON.stringify(preset);
+      if (changed) out("Proposed preset snapshot (project answers take precedence):\n" + JSON.stringify(preset.data, null, 2));
       // --set key=value changes single answers on top of the recorded ones (or of --config): true, false and numbers are read as such.
       let config = values.config ? readJson(values.config) : undefined;
       if (values.set?.length) {
-        config = { ...(config ?? readProvenance(target).answers) };
+        config = { ...(config ?? current.overrides ?? current.answers) };
         for (const pair of values.set) {
           const i = pair.indexOf("=");
           if (i < 1) throw new UserError(`--set takes key=value, not '${pair}'`);
@@ -433,15 +503,21 @@ export async function main(argv, out = console.log, input = process.stdin) {
           config[pair.slice(0, i)] = value;
         }
       }
-      const r = upgrade({ target, apply: values.apply, config });
-      printList(values.apply ? "updated from the templates" : "can be updated from the templates (--apply)", r.update);
-      printList(values.apply ? "created from the templates" : "new in the templates (--apply)", r.new);
-      printList(`changed in the templates and edited here${values.apply ? " (the template is next to it as <file>.upstream)" : ""}`, r.conflict);
-      printList("edited here, unchanged in the templates (kept)", r.edited);
-      printList("recorded at init but deleted here", r.missing);
-      printList(values.apply ? "gained the lines they lacked (yours are kept)" : "lack lines the templates now have (--apply adds them)", r.merged);
+      if (changed) {
+        const overrides = config ?? current.overrides ?? current.answers;
+        for (const key of Object.keys(preset.data.defaults)) {
+          if (Object.hasOwn(overrides, key)) out("Project override retained: " + key + "=" + overrides[key]);
+        }
+      }
+      const r = upgrade({ target, apply: values.apply, config, preset });
+      printList(out, values.apply ? "updated from the templates" : "can be updated from the templates (--apply)", r.update);
+      printList(out, values.apply ? "created from the templates" : "new in the templates (--apply)", r.new);
+      printList(out, `changed in the templates and edited here${values.apply ? " (the template is next to it as <file>.upstream)" : ""}`, r.conflict);
+      printList(out, "edited here, unchanged in the templates (kept)", r.edited);
+      printList(out, "recorded at init but deleted here", r.missing);
+      printList(out, values.apply ? "gained the lines they lacked (yours are kept)" : "lack lines the templates now have (--apply adds them)", r.merged);
       for (const note of r.notes) out(`note: ${note}`);
-      if (!r.update.length && !r.new.length && !r.conflict.length && !r.merged.length) out("nothing to upgrade: the generated files match the templates");
+      if (!changed && !r.update.length && !r.new.length && !r.conflict.length && !r.merged.length) out("nothing to upgrade: the generated files match the templates");
       return r.conflict.length ? 1 : 0;
     }
     case "badges": {
@@ -467,12 +543,23 @@ export async function main(argv, out = console.log, input = process.stdin) {
       return 0;
     }
     case "status": {
-      const s = status(path.resolve(values.target ?? "."));
+      const target = path.resolve(values.target ?? ".");
+      const s = status(target);
+      const { preset, pendingPresetFiles } = readProvenance(target);
+      const presetConflicts = Object.keys(pendingPresetFiles ?? {});
+      if (preset) out("Recorded preset: " + describe(preset));
+      if (presetConflicts?.length) out("Preset changes pending review: " + presetConflicts.join(", "));
+      let differs = Boolean(presetConflicts?.length);
+      if (check) {
+        const latest = refresh(preset);
+        out("Available preset: " + describe(latest));
+        differs ||= JSON.stringify(latest) !== JSON.stringify(preset);
+      }
       out(`generated with project-foundation ${s.recorded.version}${s.recorded.sourceSha ? ` (${s.recorded.sourceSha.slice(0, 7)})` : ""} on ${s.recorded.generatedAt?.slice(0, 10)}`);
       out(`installed skill is ${s.current.version}${s.current.sourceSha ? ` (${s.current.sourceSha.slice(0, 7)})` : ""}`);
       out(s.upToDate ? "the templates are the ones this repository was generated from" : "the templates changed since: run `upgrade` to see what differs");
       for (const note of s.notes) out(`note: ${note}`);
-      return s.upToDate ? 0 : 1;
+      return s.upToDate && !differs ? 0 : 1;
     }
     default:
       out(USAGE);

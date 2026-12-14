@@ -96,5 +96,5 @@ Then [protect main](github-setup.md).
 ---
 **Documentation:** [Start here](../start-here.md) · [Guides](./new-project.md) · [Concepts](../concepts.md) · [Reference](../cli.md) · [Glossary](../glossary.md) · [All pages](../README.md)
 
-← [Organise project documentation](./documentation.md) · [Set up a monorepo with several stacks](./monorepo.md) →
+← [Share engineering conventions with a preset](./presets.md) · [Set up a monorepo with several stacks](./monorepo.md) →
 <!-- docs-nav:end -->

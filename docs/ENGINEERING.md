@@ -2,6 +2,13 @@
 
 How `project-foundation` is built, and how to change it.
 
+## Preset resolution
+
+`scripts/lib/presets.mjs` reads one data file from disk or a tagged Git commit using a temporary
+bare repository. No remote working tree is checked out. The planner overlays defaults and renders
+approved Markdown replacements before hashing. Provenance separates explicit overrides from
+effective answers so inherited defaults can change. See [ADR 0005](adr/0005-presets.md).
+
 ## Overview
 
 A command (`skills/project-foundation/scripts/foundation.mjs`) turns an answers file into files. It does four things and nothing

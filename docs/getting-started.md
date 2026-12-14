@@ -4,7 +4,7 @@ From an empty folder, or an existing repository, to one that every agent and con
 
 ## Before you start
 
-- Node 22 or later. The generator is a Node script with no dependencies and no network.
+- Node 22 or later. The generator is a Node script with no runtime dependencies. Remote presets require Git access when selected or refreshed.
 - A git repository. It does not have to be on GitHub yet, but the workflows, templates and links assume GitHub.
 - Optional: [`gh`](https://cli.github.com), logged in. It lets `init` read whether the repository is public or private.
 

@@ -7,6 +7,39 @@ project-foundation <command> [options]
 `my-skills` is an alias of the same command. Every command works on the current folder, or on `--target <folder>`. Without
 installing anything: `npx github:bhoudebert/project-foundation <command>`. From a clone: `node skills/project-foundation/scripts/foundation.mjs <command>`.
 
+## Presets
+
+[Share a preset](guides/presets.md) for a complete example. A source is a directory
+(`./path`, `../path` or absolute), `github:owner/repository` or a registered alias.
+Append `@X.Y.Z` to select an exact Git tag `vX.Y.Z`. Tagged sources use the highest stable tag
+by default. Untagged local directories use the working file.
+
+| Command | Effect |
+| --- | --- |
+| `preset init [name]` | Create foundation.json. Use `--yes` for defaults or answer the terminal questions. |
+| `preset export [name] --from <project>` | Preview reusable recorded settings. Add `--apply` to write. |
+| `preset validate`, `preset preview` | Render a sample Node project or supply `--config <answers.json>`. Preview prints paths, agent rules and custom pages. |
+| `preset release [major\|minor\|patch]` | Preview a local Git release. With `--apply`, tag the current version or commit and tag a bump. |
+| `preset add <alias> <source> [--org <owner>]` | Register a source locally and optionally suggest it during interactive init. |
+| `preset list` | Show aliases and organization associations under `PROJECT_FOUNDATION_HOME` (default `~/.config/project-foundation`). |
+| `init --preset <source>` | Resolve once and record the snapshot and project overrides. |
+| `preset switch <source>` | Preview attaching or replacing the preset. Add `--apply` to write. |
+| `status --check-remote` | Compare the stored snapshot with the latest version at its source. |
+| `upgrade --check-remote` | Refresh the preset alongside core templates. |
+| `upgrade --preset-only` | Refresh only the preset. Core templates must already be current, as for switch. |
+| `upgrade --core-only` | Use the recorded preset offline, the default. |
+
+Use `--target` for the preset directory during authoring and the project directory during consumption.
+Upgrades preview unless given `--apply`. Explicit project settings win over preset defaults, which
+win over built-in defaults. Passing `--config` replaces project answers. Use `--set` for a single change.
+
+In `foundation.json`, supply a simple `name`, a stable `version` and a `defaults` object.
+Supported defaults are `default_branch`, positive integer `header_max` and `body_max`, and booleans
+`release_please`, `codeql`, `dependabot`, `spec_driven`, `no_attribution`, `nix`, `agent_opens_prs`
+and `skill_in_repo`. Optional `instructions` appends text to AGENTS.md. Optional `templates` maps
+destinations to Markdown strings with template variables. Allowed destinations are `SECURITY.md`,
+`SUPPORT.md`, `CONTRIBUTING.md`, `docs/README.md` and `.github/pull_request_template.md`.
+
 ## `init`
 
 Looks at the repository, asks what it cannot see, and writes the files.

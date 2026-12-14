@@ -1,9 +1,24 @@
 ---
 name: project-foundation
-description: Bootstrap or retrofit a repository with a complete, agent-compatible engineering foundation, for one project or a monorepo mixing stacks (Rust, Python, Node, Java, Go...). Generates one AGENTS.md that Claude Code, Codex, Gemini CLI and GitHub Copilot all follow (with the thin CLAUDE.md, GEMINI.md and Copilot files that point to it), CONTRIBUTING with the idea-to-release workflow drawing, an ADR folder, PR and issue templates, tool-neutral Conventional Commits git hooks, CI with one required check, CodeQL, Dependabot, release-please, and an optional spec-driven module. Use this whenever the user starts a new project or repo, says "set up the repo", "bootstrap the project", "add CONTRIBUTING / AGENTS.md / CI / ADRs / hooks / templates", "make this repo agent-friendly or ready for AI agents", "same setup as agentRide", or wants the same working agreements across Java, Node, Rust, Python or Go projects, even if they only name one of those pieces.
+description: Bootstrap or retrofit a repository with a complete, agent-compatible engineering foundation, for one project or a monorepo mixing stacks (Rust, Python, Node, Java, Go...). Generates one AGENTS.md that Claude Code, Codex, Gemini CLI and GitHub Copilot all follow (with the thin CLAUDE.md, GEMINI.md and Copilot files that point to it), CONTRIBUTING with the idea-to-release workflow drawing, an ADR folder, PR and issue templates, tool-neutral Conventional Commits git hooks, CI with one required check, CodeQL, Dependabot, release-please, and an optional spec-driven module. Use this to author, release, select or update shared Foundation presets. Use this whenever the user starts a new project or repo, says "set up the repo", "bootstrap the project", "add CONTRIBUTING / AGENTS.md / CI / ADRs / hooks / templates", "make this repo agent-friendly or ready for AI agents", "same setup as agentRide", or wants the same working agreements across Java, Node, Rust, Python or Go projects, even if they only name one of those pieces.
 ---
 
 # Project foundation
+
+## Shared presets
+
+Use the same CLI for presets. Run the branch check below before writes. For a new preset use
+`preset init <name> --target <directory> --yes` or preview `preset export <name> --from <project> --target <directory>`.
+Export only reusable defaults. Review before adding `--apply`. Run `preset validate` and `preset preview`
+in the preset directory. Preview `preset release [major|minor|patch]` before creating a local tag with
+`--apply`. Publishing a tag needs explicit authorization.
+
+For new projects pass `init --preset <alias|github:owner/repo|./path>`. Use `preset list` for aliases.
+For existing projects read the recorded preset in `.project-foundation.json`. Use `preset switch <source>`
+only for an explicit change. Ordinary upgrades reuse the snapshot. When asked for the latest team
+standards use `status --check-remote` then `upgrade --check-remote`. Review the source, instructions,
+templates and effective project overrides before applying. Check conflicts and report both versions.
+Never include private information in a preset shared with a wider audience.
 
 Starts a repository from a good base: the rules a team and its coding agents follow, the checks that enforce them, and the
 documents that explain them. It is distilled from a project that ran this way for months with several agents and
@@ -80,7 +95,7 @@ node <skill>/scripts/foundation.mjs init --config answers.json --target <repo>
 
 `<skill>` is the folder this `SKILL.md` is in. The script needs Node 22 or later and nothing else. It renders every template
 with the stack's commands, never overwrites a file (add `--force` only when the user asks), changes no git state (it only reads `git ls-files`, to warn when git still tracks files that are now ignored, such as
-`.direnv/`) and uses no network, and prints what it created, merged and skipped. `.gitignore` is enriched, never rewritten: the
+`.direnv/`) and renders offline after any requested preset fetch, and prints what it created, merged and skipped. `.gitignore` is enriched, never rewritten: the
 lines the generated files need (`.direnv/` and `result` with Nix, `.spec-review/` with spec-driven, the stack's build folders,
 `.env`) are added when missing. It also writes `.project-foundation.json` in the repository: the skill version
 and source commit, your answers, and a hash of each file it generated. Commit it: it is what makes the next section work.
