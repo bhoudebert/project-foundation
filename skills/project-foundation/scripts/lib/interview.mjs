@@ -24,7 +24,7 @@ const kebab = (text) => {
 };
 
 /** Stacks found in the folder itself, or else one to three levels down: [{ path, profile }]. */
-export function detectStacks(root, maxDepth = 3) {
+export function detectStacks(root, maxDepth = 3, includeNested = false) {
   const at = (dir) => MANIFESTS.find(([file]) => lstatSync(path.join(dir, file), { throwIfNoEntry: false })?.isFile())?.[1];
   const rootStack = at(root);
   // A root manifest with nothing nested is a single project; with component folders below it (a Cargo or npm workspace,
@@ -36,11 +36,14 @@ export function detectStacks(root, maxDepth = 3) {
       if (!entry.isDirectory() || IGNORED.has(entry.name) || entry.name.startsWith(".")) continue;
       const sub = path.join(dir, entry.name);
       const profile = at(sub);
-      if (profile) found.push({ path: path.relative(root, sub).split(path.sep).join("/"), profile });
-      else visit(sub, depth + 1);
+      const targetFile = includeNested && ["Makefile", "justfile", "Justfile"].some(name =>
+        lstatSync(path.join(sub, name), { throwIfNoEntry: false })?.isFile());
+      if (profile || targetFile) found.push({ path: path.relative(root, sub).split(path.sep).join("/"), profile });
+      if (!profile || includeNested) visit(sub, depth + 1);
     }
   };
   visit(root, 1);
+  if (includeNested) return rootStack ? [{ path: ".", profile: rootStack }, ...found] : found;
   if (found.length >= 2 || (found.length === 1 && !rootStack)) return found;
   return rootStack ? [{ path: ".", profile: rootStack }] : found;
 }

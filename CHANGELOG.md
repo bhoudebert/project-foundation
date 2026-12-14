@@ -2,6 +2,11 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.8.1
+
+- Report scoped checks, workflow references, hooks and tooling with sources and confidence.
+- Guide the invoking agent through a source-backed review before enriching a team preset.
+
 ## 0.8.0
 
 - Inspect an existing repository locally with `inspect` or `inspect --json`.

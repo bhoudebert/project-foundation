@@ -67,6 +67,21 @@ conventions you want by hand. Keep only team-wide instructions and check every
 recommended skill. Repeat validation and preview after editing. The source project
 stays independent of Foundation. For limits, see [Repository inspection](../cli.md#repository-inspection).
 
+### Ask your agent to review a draft
+
+A draft with just a branch name can still come from a project with extensive conventions.
+Use the Foundation skill in your current agent session. Try this request before sharing the preset.
+
+> Inspect ./app and propose a team preset. Review the contribution guide, agent rules and
+> relevant checks. Show the evidence for each suggestion, separate local exceptions and
+> list conflicting rules. Show me the proposed instructions without editing any files.
+
+For example, if the contribution guide requires validation and CI calls a package-specific
+validator, consider sharing “Run the relevant checks and report the results in the pull request.”
+Keep the exact command in the project's instructions. Review the proposed wording and add
+approved rules to `instructions` in the draft. Validate and preview again. The CLI alone
+does not interpret prose or append these rules.
+
 ### Export recorded settings from a Foundation project
 
 Use export when the recorded setup answers are what you want to share.

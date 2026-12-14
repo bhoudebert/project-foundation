@@ -97,3 +97,45 @@ test("unknown signals stay unset and links cannot redirect inspection or output"
   await assert.rejects(run("preset", "extract", "team", "--apply"), /Expected preset extract/);
   assert.equal(existsSync(path.join(from, "child")), false);
 });
+
+test("nested commands and CI evidence stay scoped and out of shared defaults", async t => {
+  const { write, inspect, extract, run, from } = setup(t);
+  write("package.json", { scripts: { "plugin:validate": "echo PRIVATE", test: "exit 1" } });
+  write("apps/api/package.json", { packageManager: "pnpm@10.0.0", scripts: { validate: "echo PRIVATE" } });
+  write("apps/api/tools/Makefile", "check:\n\techo PRIVATE");
+  write(".commitlintrc.json", { extends: ["@commitlint/config-conventional"] });
+  write(".github/workflows/ci.yml", [
+    "jobs:", "  test:", "    steps:",
+    "      - run: npm run plugin:validate -- PRIVATE",
+    "      - run: |", "          node --test PRIVATE", "          # npm test",
+    "      - name: example", "        with:", "          body: |",
+    "            run: npm test", "            uses: github/codeql-action/init@v4",
+  ].join("\n"));
+  write(".github/workflows/nested.yml", "defaults:\n  run:\n    working-directory: apps/api\nsteps:\n  - run: pnpm validate\n  - run: npm test");
+  write(".husky/pre-push", "npm test\necho PRIVATE");
+  write(".pre-commit-config.yaml", "PRIVATE");
+  write("commitlint.config.js", "throw Error('PRIVATE')");
+  const report = await inspect();
+  assert.deepEqual(report, await inspect());
+  const find = (kind, value) => report.findings.find(f => f.kind === kind && f.value === value);
+  assert.equal(find("script", "npm run plugin:validate").confidence, "high");
+  assert.equal(find("workflow", "npm run plugin:validate").line, 4);
+  assert.deepEqual(find("script", "npm run plugin:validate").corroboratedBy, { file: ".github/workflows/ci.yml", line: 4 });
+  assert.equal(find("config", "Conventional Commits").file, ".commitlintrc.json");
+  assert.equal(find("workflow", "node --test").confidence, "low");
+  assert.equal(find("script", "npm test").confidence, "medium");
+  assert.equal(find("script", "pnpm validate").scope, "apps/api");
+  assert.equal(find("target", "make check").scope, "apps/api/tools");
+  assert.equal(find("workflow", "pnpm validate").scope, null);
+  assert.equal(find("directory", "apps/api").file, ".github/workflows/nested.yml");
+  assert.equal(find("hook-check", "npm test").file, ".husky/pre-push");
+  assert.ok(report.findings.some(f => f.value === "Commitlint" && f.file === "commitlint.config.js"));
+  assert.ok(find("config", "pre-commit"));
+  assert.ok(!report.checks.includes("pnpm validate"));
+  assert.doesNotMatch(JSON.stringify(report), /PRIVATE/);
+  const text = await run("inspect", "--target", from);
+  assert.match(text, /\[high\] script npm run plugin:validate/);
+  assert.doesNotMatch(text, /PRIVATE/);
+  assert.deepEqual(JSON.parse(await extract()).defaults, {});
+  assert.doesNotMatch(await extract(), /npm|husky|PRIVATE|findings/);
+});
