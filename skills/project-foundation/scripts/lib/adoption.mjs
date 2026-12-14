@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { UserError, readJson } from "./answers.mjs";
 import { inventory } from "./catalog.mjs";
 import { draftAnswers, inspectRepository } from "./inspect.mjs";
-import { refresh, selectPreset } from "./presets.mjs";
+import { checkPolicies, refresh, selectPreset } from "./presets.mjs";
 import { safePath } from "./project-skills.mjs";
 
 const fail = message => { throw new UserError(message); };
@@ -149,6 +149,9 @@ export function adoption(command, values, positional, out, engine) {
   const report = { modules, excluded: [...excluded], preflight, provisional: inferred, preset: preset?.data.name ?? null, version: preset?.data.version ?? null,
     checks: hints?.checks ?? [], quality: root.quality_cmd ? "configured" : "unset", create: [], preserve: [], match: [], review: [], missing: [], accepted: [],
     required: [], recommended: [], violations: [], overrides: [], notes: [] };
+  const policies = checkPolicies(preset?.data, root);
+  report.violations.push(...policies.required);
+  report.notes.push(...policies.recommended);
   if (modules.some(name => ["hooks", "ci"].includes(name)) && components.some(c => !c.quality_cmd)) {
     report.notes.push("Quality command missing. Configure quality_cmd before relying on generated checks.");
   }

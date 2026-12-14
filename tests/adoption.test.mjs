@@ -220,3 +220,39 @@ test("alternative hooks prevent duplicate setup before any write", async t => {
   assert.ok(existsSync(file("scripts/check-commit-messages.sh")));
   assert.ok(!existsSync(file(".githooks")));
 });
+
+test("required answers block writes and audit reports all effective deviations", async t => {
+  const { target, run, start, config, preset, publish, report } = setup(t);
+  publish("1.0.1", { policies: { required: { header_max: 90, codeql: true }, recommended: { nix: true } } });
+  const result = await report("audit", "--preset", preset, "--config", config);
+  assert.equal(result.code, 1);
+  assert.ok(result.violations.includes("required header_max = 90, got 80"));
+  assert.ok(result.violations.includes("required codeql = true, got false"));
+  assert.ok(result.notes.includes("recommended nix = true, got false"));
+  await assert.rejects(start("--apply"), /required header_max/);
+  await assert.rejects(run("init", "--config", config, "--preset", preset), /required header_max/);
+  assert.deepEqual(readdirSync(target), []);
+});
+
+test("advisory answers survive offline and stricter upgrades fail before writing", async t => {
+  const { run, start, publish, report, read } = setup(t);
+  publish("1.0.1", { policies: { recommended: { header_max: 90 }, required: { default_branch: "main" } } });
+  await start("--apply");
+  const before = read(PROVENANCE);
+  publish("1.0.2", { policies: { required: { header_max: 90 } } });
+  const result = await report("audit");
+  assert.equal(result.code, 0);
+  assert.ok(result.notes.includes("recommended header_max = 90, got 80"));
+  await assert.rejects(run("upgrade", "--preset-only", "--apply"), /required header_max/);
+  assert.equal(read(PROVENANCE), before);
+});
+
+test("policy validation rejects typos, invalid types and contradictions", async t => {
+  const { start, publish } = setup(t);
+  for (const policies of [null, { optional: {} }, { required: { unknown: true } },
+    { required: { nix: "false" } }, { required: { header_max: 100 } },
+    { required: { nix: true }, recommended: { nix: true } }]) {
+    publish("1.0.1", { policies });
+    await assert.rejects(start(), /preset|policy|Policy/);
+  }
+});
