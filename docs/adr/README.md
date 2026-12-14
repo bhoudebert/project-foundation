@@ -12,6 +12,7 @@ Why the system is shaped the way it is. New records use
 | [0005](0005-presets.md) | Record a resolved preset in project provenance | proposed |
 | [0006](0006-skills.md) | Separate skill selection from installation | proposed |
 | [0007](0007-project-skills.md) | Isolate skill downloads and scope changes to a checkout | proposed |
+| [0008](0008-preset-merge.md) | Verify the base before merging preset documentation | proposed |
 
 <!-- docs-nav:start -->
 ---
