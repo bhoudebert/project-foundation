@@ -7,6 +7,20 @@ project-foundation <command> [options]
 `my-skills` is an alias of the same command. Every command works on the current folder, or on `--target <folder>`. Without
 installing anything: `npx github:bhoudebert/project-foundation <command>`. From a clone: `node skills/project-foundation/scripts/foundation.mjs <command>`.
 
+## Preset profiles
+
+Use `--preset-profile NAME` with `preset preview`, `preset switch SOURCE` or an explicit
+`--preset SOURCE` on init, adopt, pre-adoption audit, skills check or skills doctor.
+Omitting the flag on initial selection uses the base. Refresh retains the recorded name
+and fails if it disappears. Audit JSON exposes `presetProfile`. The language answer `profile` stays independent.
+
+In `foundation.json`, `profiles` maps names to one-level objects. Names start with an ASCII letter or digit
+and allow up to 80 additional letters, digits, underscores or hyphens.
+Profile defaults and templates override base entries by key. Project answers still override defaults.
+Instructions append. Skill lists combine by policy. Answer rules may add constraints but cannot
+contradict inherited rules. Define the catalogue at the base. Validation checks every profile.
+See [a working example](guides/presets.md#choose-a-preset-profile).
+
 ## Preset answer policies
 
 The optional `policies` object in `foundation.json` accepts `required` and `recommended` maps.

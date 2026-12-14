@@ -22,6 +22,10 @@ recommendations during init or upgrade.
 
 When a project copy is requested but missing, preview `skills add project-foundation`.
 For an update, preview `skills update project-foundation`, then use `--apply` only when requested.
+When a preset lists profiles, show their names and the base option. Use `--preset-profile`
+for an explicit choice. Never infer it from the stack. Reuse the recorded selection on refresh.
+Review shared content and source paths before publishing a project.
+
 Report required preset answer mismatches before writing. Show expected and effective values.
 Ask which project decision to change. Never weaken a preset to make an audit pass.
 Treat recommended answers as advice and check actual workflows separately.

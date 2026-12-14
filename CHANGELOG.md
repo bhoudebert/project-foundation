@@ -2,6 +2,11 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.11.0
+
+- Select a named preset profile with `--preset-profile`. Keep that selection across audits and updates.
+- Store only effective preset data. Reject missing profiles and conflicting inherited requirements.
+
 ## 0.10.0
 
 - Declare required and recommended answers in a preset. Audit effective values offline and block conflicting writes.

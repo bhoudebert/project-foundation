@@ -4,6 +4,42 @@ Use a preset when several repositories need the same defaults, instructions or p
 Each project keeps a copy in `.project-foundation.json`. A contributor needs no local alias
 or access to the preset repository to work with those files.
 
+## Choose a preset profile
+
+Keep shared rules in the base preset. Put audience-specific text and skills in named profiles.
+For example, save this as `./standards/foundation.json` with Foundation 0.11.0 or later.
+
+```json
+{
+  "name": "engineering",
+  "version": "1.0.0",
+  "defaults": { "default_branch": "main" },
+  "profiles": {
+    "internal": { "instructions": "Follow the internal review process." },
+    "opensource": {
+      "instructions": "Write contributor documentation in English.",
+      "skills": { "recommended": ["frontend-design"] }
+    }
+  }
+}
+```
+
+Preview the public profile and initialize a project using your existing answers.
+
+```sh
+project-foundation preset preview --target ./standards --preset-profile opensource
+project-foundation init --target ./app --config answers.json --preset ./standards --preset-profile opensource
+project-foundation audit --target ./app
+```
+
+The project records the profile name, source and effective preset. Review the shared catalogue,
+base instructions and source path before publishing. Other profiles are omitted from this snapshot.
+Switching profiles cannot erase previous commits or remove locally edited files.
+
+To change profiles, preview `project-foundation preset switch ./standards --target ./app --preset-profile internal`.
+Review the diff, repeat with `--apply`, then review skill changes separately.
+Omit the profile on an explicit switch to return to the base.
+
 ## Set required and recommended answers
 
 Use Foundation 0.10.0 or later. For example, save this as `foundation.json` in your preset directory.

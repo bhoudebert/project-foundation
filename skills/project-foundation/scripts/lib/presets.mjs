@@ -40,11 +40,43 @@ export function checkPolicies(data, root) {
   return result;
 }
 
+function effective(data, profile) {
+  const { profiles = {}, ...base } = data;
+  if (profile === undefined) return base;
+  if (!Object.hasOwn(profiles, profile)) fail("Unknown preset profile: " + profile + ". Available: " + Object.keys(profiles).join(", "));
+  const layer = profiles[profile];
+  if (!identifier.test(profile) || !object(layer)) fail("Invalid preset profile: " + profile);
+  for (const key of Object.keys(layer)) {
+    if (!["defaults", "templates", "instructions", "skills", "policies"].includes(key)) fail("Invalid profile field: " + key);
+  }
+  validate({ name: base.name, version: base.version, defaults: {}, catalog: base.catalog, ...layer });
+  const result = { ...base, defaults: { ...base.defaults, ...layer.defaults } };
+  if (layer.templates) result.templates = { ...base.templates, ...layer.templates };
+  if (layer.instructions) result.instructions = [base.instructions, layer.instructions].filter(Boolean).join("\n\n");
+  if (layer.skills) {
+    result.skills = { ...base.skills };
+    for (const [level, ids] of Object.entries(layer.skills)) {
+      result.skills[level] = [...new Set([...(base.skills?.[level] ?? []), ...ids])];
+    }
+  }
+  if (layer.policies) {
+    result.policies = { ...base.policies };
+    for (const [level, fields] of Object.entries(layer.policies)) {
+      const inherited = base.policies?.[level] ?? {};
+      for (const key of Object.keys(fields)) {
+        if (Object.hasOwn(inherited, key) && inherited[key] !== fields[key]) fail("Conflicting profile policy: " + key);
+      }
+      result.policies[level] = { ...inherited, ...fields };
+    }
+  }
+  return validate(result);
+}
+
 export function validate(data) {
   if (!object(data) || typeof data.name !== "string" || !identifier.test(data.name) ||
       typeof data.version !== "string" || !version.test(data.version)) fail("Expected a preset name and version X.Y.Z");
   for (const key of Object.keys(data)) {
-    if (!["name", "version", "defaults", "instructions", "templates", "catalog", "skills", "policies"].includes(key)) fail("Unknown preset key: " + key);
+    if (!["name", "version", "defaults", "instructions", "templates", "catalog", "skills", "policies", "profiles"].includes(key)) fail("Unknown preset key: " + key);
   }
   if (!object(data.defaults) || !object(data.templates ?? {}) || typeof (data.instructions ?? "") !== "string") fail("Invalid preset fields");
   validateFields(data.defaults, "default");
@@ -61,6 +93,10 @@ export function validate(data) {
     if (!pages.includes(dest) || typeof text !== "string" || !text.trim()) fail("Invalid preset template: " + dest);
   }
   resolveCatalog(data);
+  if (Object.hasOwn(data, "profiles")) {
+    if (!object(data.profiles)) fail("Expected profiles object");
+    for (const name of Object.keys(data.profiles)) effective(data, name);
+  }
   return data;
 }
 
@@ -98,7 +134,7 @@ function canonical(source) {
 
 // A tagged local repository follows the same resolution rules as GitHub.
 // Untagged directories are useful when drafting a preset offline.
-export function resolvePreset(source, requested) {
+export function resolvePreset(source, requested, profile) {
   const remote = github.exec(source);
   if (!remote && !path.isAbsolute(source)) fail("Invalid recorded preset source");
   const scratch = remote && mkdtempSync(path.join(tmpdir(), "foundation-"));
@@ -117,13 +153,13 @@ export function resolvePreset(source, requested) {
     const commit = tag ? git(cwd, "rev-parse", tag + "^{commit}") : null;
     const data = load(tag ? git(cwd, "show", commit + ":" + file) : readFileSync(path.join(source, file), "utf8"));
     if (tag && tag !== "v" + data.version) fail("Preset version disagrees with " + tag);
-    return { source, commit, data };
+    return { source, commit, ...(profile && { profile }), data: effective(data, profile) };
   } finally {
     if (scratch) rmSync(scratch, { recursive: true, force: true });
   }
 }
 
-export function selectPreset(spec) {
+export function selectPreset(spec, profile) {
   const match = spec.match(/@([0-9]+\.[0-9]+\.[0-9]+)$/);
   const key = match ? spec.slice(0, match.index) : spec;
   let source = key;
@@ -132,12 +168,12 @@ export function selectPreset(spec) {
     if (!Object.hasOwn(entries, key)) fail("Unknown preset alias: " + key);
     source = entries[key];
   }
-  return resolvePreset(canonical(source), match?.[1]);
+  return resolvePreset(canonical(source), match?.[1], profile);
 }
 
 export function refresh(previous) {
   if (!previous) fail("No preset. Use preset switch <source> first.");
-  const next = resolvePreset(previous.source);
+  const next = resolvePreset(previous.source, undefined, previous.profile);
   if (next.data.name !== previous.data.name) fail("Preset identity changed. Review with preset switch.");
   if (previous.data.version.localeCompare(next.data.version, "en", { numeric: true }) > 0) fail("Refusing downgrade. Use preset switch explicitly.");
   if (previous.commit && (!next.commit || (previous.data.version === next.data.version && previous.commit !== next.commit))) {
@@ -146,7 +182,7 @@ export function refresh(previous) {
   return next;
 }
 
-export const describe = p => p.data.name + "@" + p.data.version + " (" + p.source + ", " + (p.commit || "working copy") + ")";
+export const describe = p => p.data.name + "@" + p.data.version + (p.profile ? "#" + p.profile : "") + " (" + p.source + ", " + (p.commit || "working copy") + ")";
 
 export async function manage(args, values, out, readProject, plan, asker) {
   const [action, name, source] = args;
@@ -203,7 +239,9 @@ export async function manage(args, values, out, readProject, plan, asker) {
   }
   if (!["preview", "validate", "release"].includes(action)) fail("Expected preset init, extract, export, validate, preview, release, add, list or switch");
   if (!existsSync(dest)) fail("Missing " + dest);
-  const data = load(readFileSync(dest, "utf8"));
+  const raw = load(readFileSync(dest, "utf8"));
+  if (raw.profiles) out("Profiles: " + Object.keys(raw.profiles).join(", "));
+  const data = action === "preview" ? effective(raw, values["preset-profile"]) : raw;
   const config = values.config ? readJson(values.config) : { project_name: "Demo", project_slug: "demo", description: "Demo", owner: "example", repo: "demo", profile: "node" };
   if (action === "release" && name) {
     const index = ["major", "minor", "patch"].indexOf(name);

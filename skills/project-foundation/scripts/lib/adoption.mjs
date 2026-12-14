@@ -49,8 +49,8 @@ function apply(target, ledger, previous, next, additions) {
 }
 
 function options(command, values, positional) {
-  const allowed = command === "audit" ? ["check-remote", "preset", "config", "modules"] :
-    ["config", "modules", "preset", "accept", "exclude", "apply", "dry-run"];
+  const allowed = command === "audit" ? ["check-remote", "preset", "preset-profile", "config", "modules"] :
+    ["config", "modules", "preset", "preset-profile", "accept", "exclude", "apply", "dry-run"];
   if (positional.length || Object.keys(values).some(key => !["target", "json", ...allowed].includes(key))) fail("Invalid options for " + command);
   if (values.apply && values["dry-run"]) fail("Choose preview or --apply");
 }
@@ -110,11 +110,11 @@ export function adoption(command, values, positional, out, engine) {
     const { today, year, ...saved } = prior.overrides ?? prior.answers;
     if (!isDeepStrictEqual(supplied, saved)) fail("Use upgrade to change the recorded configuration");
   }
-  if (prior && values.preset && !isDeepStrictEqual(selectPreset(values.preset), prior.preset)) {
+  if (prior && values.preset && !isDeepStrictEqual(selectPreset(values.preset, values["preset-profile"]), prior.preset)) {
     fail("Use preset switch to change the recorded preset");
   }
   if (values.apply && (!values.modules || (!prior && !values.config))) fail("First adoption needs --config and --modules. Later writes need --modules.");
-  const preset = prior?.preset ?? (values.preset ? selectPreset(values.preset) : undefined);
+  const preset = prior?.preset ?? (values.preset ? selectPreset(values.preset, values["preset-profile"]) : undefined);
   const hints = audit && prior ? null : inspectRepository(target);
   const inferred = !prior && !values.config;
   const config = prior?.overrides ?? prior?.answers ?? (inferred ? {
@@ -146,7 +146,7 @@ export function adoption(command, values, positional, out, engine) {
   const hashes = { ...prior?.files };
   const bases = { ...prior?.markdownBases };
   const additions = [];
-  const report = { modules, excluded: [...excluded], preflight, provisional: inferred, preset: preset?.data.name ?? null, version: preset?.data.version ?? null,
+  const report = { modules, excluded: [...excluded], preflight, presetProfile: preset?.profile ?? null, provisional: inferred, preset: preset?.data.name ?? null, version: preset?.data.version ?? null,
     checks: hints?.checks ?? [], quality: root.quality_cmd ? "configured" : "unset", create: [], preserve: [], match: [], review: [], missing: [], accepted: [],
     required: [], recommended: [], violations: [], overrides: [], notes: [] };
   const policies = checkPolicies(preset?.data, root);
@@ -160,7 +160,7 @@ export function adoption(command, values, positional, out, engine) {
     report.notes.push("Provisional paths only. Complete inspect --answers and supply --config for an accurate comparison.");
   }
   if (preset && !prior) {
-    report.notes.push("Adoption saves the entire preset snapshot and source in .project-foundation.json. Review disclosure before committing.");
+    report.notes.push("Adoption saves the entire effective preset snapshot and source in .project-foundation.json. Review disclosure before committing.");
     if (path.isAbsolute(preset.source)) report.notes.push("Local preset path is absolute and specific to this machine.");
   }
   if (hints?.hookManagers.length) report.notes.push("Review existing hook managers: " + hints.hookManagers.join(", "));
@@ -252,7 +252,7 @@ export function adoption(command, values, positional, out, engine) {
   report.result = audit ? (drift ? "review" : "clean") : values.apply ? "applied" : "preview";
   if (values.json) out(json(report));
   else {
-    out(command + " " + report.result + (preset ? " · " + report.preset + "@" + report.version : ""));
+    out(command + " " + report.result + (preset ? " · " + report.preset + "@" + report.version + (preset.profile ? "#" + preset.profile : "") : ""));
     if (preflight) out("Pre-adoption comparison only. No Foundation record.");
     out("Quality command " + report.quality);
     for (const [key, entries] of Object.entries(report)) {
