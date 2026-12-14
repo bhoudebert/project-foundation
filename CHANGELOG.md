@@ -2,6 +2,12 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.9.0
+
+- Preview and adopt selected modules in existing repositories. Preserve local files through later upgrades.
+- Audit file drift, reviewed exceptions, skill policy and optional preset freshness in text or JSON.
+- Run an explicit setup and quality command in generic CI jobs. A missing gate still fails visibly.
+
 ## 0.8.1
 
 - Report scoped checks, workflow references, hooks and tooling with sources and confidence.

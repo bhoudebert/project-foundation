@@ -90,6 +90,30 @@ every tool, dependency or instruction mentioned in the skill.
   Removing an entry never uninstalls files. Review obsolete installations separately. Enforcement
   covers project IDs managed through Foundation. Global installations and other installers are outside its scope.
 
+## Adoption and audit
+
+Both commands accept `--target <directory>` and `--json`. See the
+[existing repository guide](guides/existing-repository.md) for a worked example.
+
+| Command or flag | Behavior |
+| --- | --- |
+| `adopt` | Preview a repository without Foundation metadata or extend one previously adopted. No writes by default. |
+| `--preset <source>` | Resolve a team preset on first adoption. A remote source requires network access. |
+| `--config <answers.json>` | Use init answers. Required on first apply. Without it the initial preview estimates paths with placeholder identity and a provisional profile. |
+| `--modules <names>` | Comma-separated enabled modules from `list`. Required on apply. Later selections extend the recorded scope. |
+| `--accept 'path=reason'` | Repeatable on adopt. Record a file exception only on apply. Use a public reason suitable for Git. |
+| `--apply` | Create absent files in newly selected modules and save provenance. No automatic skill installation or hook activation. |
+| `audit` | Read-only comparison against the installed templates, recorded answers and saved preset. Also works on projects created by init. |
+| `audit --check-remote` | Explicitly check the saved preset source for changes. Requires a recorded preset. |
+
+Audit exits 0 for no actionable findings, 1 for differences and 2 for command errors.
+`review`, `missing`, `required` and `violations` describe actionable findings. These
+include pending merges, changed core templates, source drift and forbidden skills.
+`match`, `accepted`, `recommended` and overridden preset keys are informational.
+A preserved file can also appear under review. Link exceptions cover the pointer only.
+The report does not verify link targets, execute checks or inspect remote branch settings.
+Preview and apply report their actions separately from audit status.
+
 ## Repository inspection
 
 `inspect [--target <directory>] [--json]` reads the local working tree. The default

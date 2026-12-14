@@ -1,0 +1,204 @@
+// Adoption is additive. Only newly created files enter the upgrade ledger.
+import { lstatSync, mkdirSync, readlinkSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { UserError, readJson } from "./answers.mjs";
+import { inventory } from "./catalog.mjs";
+import { inspectRepository } from "./inspect.mjs";
+import { refresh, selectPreset } from "./presets.mjs";
+import { safePath } from "./project-skills.mjs";
+
+const fail = message => { throw new UserError(message); };
+const stat = file => lstatSync(file, { throwIfNoEntry: false });
+const json = value => JSON.stringify(value, null, 2);
+
+export function destination(target, name, allowLeafLink = false) {
+  if (path.isAbsolute(name) || name.includes("\\") || name.split("/").some(part =>
+    !part || part === "." || part === ".." || part.toLowerCase() === ".git")) fail("Unsafe destination " + name);
+  if (allowLeafLink) {
+    safePath(target, path.posix.dirname(name));
+    const leaf = path.join(target, name);
+    if (stat(leaf)?.isSymbolicLink()) return leaf;
+  }
+  const dest = safePath(target, name);
+  if (stat(dest) && !stat(dest).isFile()) fail("Expected a regular file at " + name);
+  return dest;
+}
+
+function apply(target, ledger, previous, next, additions) {
+  const temp = ledger + "." + randomUUID();
+  const written = [];
+  try {
+    for (const file of additions) {
+      const dest = destination(target, file.dest);
+      mkdirSync(path.dirname(dest), { recursive: true });
+      writeFileSync(dest, file.text, { flag: "wx", mode: file.exec ? 0o755 : 0o644 });
+      written.push(dest);
+    }
+    const text = json(next) + "\n";
+    if (previous) {
+      writeFileSync(temp, text, { flag: "wx" });
+      renameSync(temp, ledger);
+    } else writeFileSync(ledger, text, { flag: "wx" });
+  } catch (error) {
+    for (const file of written.reverse()) unlinkSync(file);
+    if (stat(temp)) unlinkSync(temp);
+    throw error;
+  }
+}
+
+function options(command, values, positional) {
+  const allowed = command === "audit" ? ["check-remote"] : ["config", "modules", "preset", "accept", "apply", "dry-run"];
+  if (positional.length || Object.keys(values).some(key => !["target", "json", ...allowed].includes(key))) fail("Invalid options for " + command);
+  if (values.apply && values["dry-run"]) fail("Choose preview or --apply");
+}
+
+function exceptions(entries = []) {
+  const reasons = new Map();
+  for (const pair of entries) {
+    const i = pair.indexOf("=");
+    const reason = pair.slice(i + 1).trim();
+    if (i < 1 || !reason || /[\r\n]/.test(reason)) fail("Use --accept path=reason");
+    reasons.set(pair.slice(0, i), reason);
+  }
+  return reasons;
+}
+
+export function adoption(command, values, positional, out, engine) {
+  options(command, values, positional);
+  const audit = command === "audit";
+  const target = path.resolve(values.target ?? ".");
+  if (!stat(target)?.isDirectory()) fail("Choose an existing repository directory");
+  const ledger = destination(target, engine.PROVENANCE);
+  const prior = stat(ledger) ? readJson(ledger) : null;
+  if (audit && !prior) fail("No Foundation record. Preview adopt first.");
+  if (!audit && prior && !prior.adoption) fail("Already initialized. Use audit or upgrade.");
+  if (prior && values.config) {
+    const supplied = { license: "", ...readJson(values.config) };
+    const { today, year, ...saved } = prior.overrides ?? prior.answers;
+    if (!isDeepStrictEqual(supplied, saved)) fail("Use upgrade to change the recorded configuration");
+  }
+  if (prior && values.preset && !isDeepStrictEqual(selectPreset(values.preset), prior.preset)) {
+    fail("Use preset switch to change the recorded preset");
+  }
+  if (values.apply && (!values.modules || (!prior && !values.config))) fail("First adoption needs --config and --modules. Later writes need --modules.");
+  const preset = prior?.preset ?? (values.preset ? selectPreset(values.preset) : undefined);
+  const hints = audit ? null : inspectRepository(target);
+  const inferred = !prior && !values.config;
+  const config = prior?.overrides ?? prior?.answers ?? (inferred ? {
+    project_name: "Preview", project_slug: "preview", description: "Preview", owner: "preview", repo: "preview",
+    profile: hints.stacks.length === 1 ? hints.stacks[0].profile : "other",
+  } : readJson(values.config));
+  // Adding a license to an established project requires a deliberate choice.
+  if (!prior && !Object.hasOwn(config, "license")) config.license = "";
+  const answers = prior?.answers ?? { ...preset?.data.defaults, ...config };
+  const { root, files, components } = engine.plan(answers, null, preset);
+  const available = [...new Set(files.map(f => f.module))];
+  const selected = values.modules?.split(",") ?? prior?.modules ?? available;
+  if (!audit) for (const name of selected) if (!available.includes(name)) fail("Unknown or disabled module: " + name);
+  const modules = [...new Set([...(prior?.modules ?? []), ...selected])];
+  // init supports explicitly selected optional modules, including those disabled by default.
+  const scoped = audit && !prior.adoption && prior.modules
+    ? engine.plan(answers, new Set(modules), preset).files : files.filter(f => modules.includes(f.module));
+  const reasons = exceptions(values.accept);
+  const accepted = { ...prior?.adoption?.accepted };
+  const preserved = new Set(prior?.adoption?.preserved ?? []);
+  const hashes = { ...prior?.files };
+  const bases = { ...prior?.markdownBases };
+  const additions = [];
+  const report = { modules, preset: preset?.data.name ?? null, version: preset?.data.version ?? null,
+    checks: hints?.checks ?? [], quality: root.quality_cmd ? "configured" : "unset", create: [], preserve: [], match: [], review: [], missing: [], accepted: [],
+    required: [], recommended: [], violations: [], overrides: [], notes: [] };
+  if (modules.some(name => ["hooks", "ci"].includes(name)) && components.some(c => !c.quality_cmd)) {
+    report.notes.push("Quality command missing. Configure quality_cmd before relying on generated checks.");
+  }
+  if (inferred) report.notes.push("Provisional paths only. Supply --config for an accurate comparison before applying.");
+  if (modules.includes("community") && !root.license_mit) report.notes.push("License creation skipped. Set license to MIT explicitly to generate its text.");
+  if (hints?.checks.length) report.notes.push("Check candidates only. Set quality_cmd in the answers file to reuse a trusted command.");
+  const pending = Object.keys(prior?.pendingPresetFiles ?? {});
+  if (!audit && prior && (pending.length || prior.templatesHash !== engine.templatesHash())) fail("Finish upgrade before extending adoption");
+  for (const file of scoped) {
+    const name = file.dest;
+    const dest = destination(target, name, true);
+    const linked = stat(dest)?.isSymbolicLink();
+    const expected = engine.sha256(file.text);
+    const known = prior?.modules?.includes(file.module);
+    if (!stat(dest)) {
+      if (audit || known) report.missing.push(name);
+      else {
+        additions.push(file);
+        report.create.push(name);
+        if (!file.merge) hashes[name] = expected;
+        if (name.endsWith(".md")) bases[name] = file.text;
+      }
+      continue;
+    }
+    if (linked) report.notes.push("Link only, target contents unchecked: " + name);
+    const local = linked ? Buffer.from("link\0" + readlinkSync(dest)) : readFileSync(dest);
+    const actual = engine.sha256(local);
+    if (!audit && !known) preserved.add(name);
+    if (preserved.has(name)) report.preserve.push(name);
+    const same = !linked && (file.merge && !preserved.has(name)
+      ? engine.includesMerge(local.toString(), file) : actual === expected);
+    if (same) report.match.push(name);
+    else {
+      if (reasons.has(name)) {
+        accepted[name] = { actual, expected, reason: reasons.get(name) };
+        reasons.delete(name);
+      }
+      const waiver = accepted[name];
+      if (waiver?.actual === actual && waiver.expected === expected) report.accepted.push({ path: name, reason: waiver.reason });
+      else report.review.push(name);
+    }
+  }
+  if (reasons.size) fail("Only differing files in scope can be accepted: " + [...reasons.keys()].join(", "));
+  const { items, violations } = inventory(target, preset);
+  report.violations.push(...violations.map(id => "Forbidden skill " + id));
+  for (const item of items) {
+    if (item.policy === "required" && item.state !== "installed") report.required.push(item.id + " (" + item.state + ")");
+    if (item.policy === "recommended" && item.state !== "installed") report.recommended.push(item.id);
+    if (item.state === "source changed") report.violations.push("Changed skill source " + item.id);
+  }
+  for (const [key, value] of Object.entries(preset?.data.defaults ?? {})) {
+    if (answers[key] !== value) report.overrides.push(key);
+  }
+  if (audit) {
+    if (prior.adoption) {
+      for (const name of modules) if (!available.includes(name)) report.notes.push("Disabled module " + name);
+    }
+    if (prior.templatesHash !== engine.templatesHash()) report.violations.push("Core templates changed");
+    for (const file of pending) report.violations.push("Pending merge " + file);
+    if (values["check-remote"]) {
+      const latest = refresh(preset);
+      if (JSON.stringify(latest) !== JSON.stringify(preset)) report.violations.push("Preset update available " + latest.data.version);
+    } else if (preset) report.notes.push("Preset freshness unchecked. Use audit --check-remote.");
+  } else {
+    if (report.create.includes(".github/workflows/ci.yml")) {
+      for (const script of ["scripts/check-commit-messages.sh", "scripts/conventional-commit-check.sh"]) {
+        if (!report.create.includes(script) && !stat(destination(target, script))) report.violations.push("CI needs hooks module or " + script);
+      }
+    }
+    if (values.apply) {
+      if (report.violations.length) fail(report.violations.join(", "));
+      const next = {
+        ...(prior ?? { skill: "project-foundation", version: engine.skillVersion(), sourceSha: engine.skillSourceSha(),
+          templatesHash: engine.templatesHash(), generatedAt: new Date().toISOString(),
+          answers: { today: root.today, year: root.year, ...answers }, ...(preset && { preset, overrides: config }) }),
+        modules, files: hashes, markdownBases: bases, adoption: { preserved: [...preserved], accepted },
+      };
+      if (additions.length || JSON.stringify(next) !== JSON.stringify(prior)) apply(target, ledger, prior, next, additions);
+    }
+  }
+  const drift = report.review.length + report.missing.length + report.required.length + report.violations.length;
+  report.result = audit ? (drift ? "review" : "clean") : values.apply ? "applied" : "preview";
+  if (values.json) out(json(report));
+  else {
+    out(command + " " + report.result + (preset ? " · " + report.preset + "@" + report.version : ""));
+    out("Quality command " + report.quality);
+    for (const [key, entries] of Object.entries(report)) {
+      if (Array.isArray(entries) && entries.length) out(key + "  " + entries.map(e => typeof e === "string" ? e : e.path + " (" + e.reason + ")").join(", "));
+    }
+  }
+  return audit && drift ? 1 : 0;
+}

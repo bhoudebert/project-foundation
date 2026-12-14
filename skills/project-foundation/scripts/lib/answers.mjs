@@ -204,7 +204,9 @@ function derive(root, components, languages) {
   root.ci_jobs = components
     .map((c) => {
       const file = path.join(TEMPLATES, "github", "workflows", "jobs", `${c.tool ?? "none"}.yml.tmpl`);
-      return render(readFileSync(file, "utf8"), { ...root, ...c }, path.relative(TEMPLATES, file)).replace(/\n+$/, "");
+      return render(readFileSync(file, "utf8"), {
+        ...root, ...c, setup_block: indent(c.setup_cmd || "", 10), quality_block: indent(c.quality_cmd || "", 10),
+      }, path.relative(TEMPLATES, file)).replace(/\n+$/, "");
     })
     .join("\n\n");
   root.gate_needs = ["commits", ...components.map((c) => `quality-${c.component_name}`)].join(", ");

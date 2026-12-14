@@ -11,7 +11,7 @@ them work. Check each one before the first push, because the CI job and the pre-
 | `rust` | `cargo fmt --all -- --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test --locked --all-features` | A committed `Cargo.lock` for binaries (`--locked`). `rust-toolchain.toml` pins the channel with rustfmt and clippy. |
 | `python` | `ruff check --extend-exclude=.agents,.claude . && ruff format --check --extend-exclude=.agents,.claude . && pytest` | A `pyproject.toml` with a `dev` extra (`ruff`, `pytest`) so `pip install -e ".[dev]"` works. Pin the version in `.python-version`. Replace ruff with the team's linter if it differs. |
 | `go` | `test -z "$(gofmt -l .)" && go vet ./... && go test ./...` | A `go.mod`. Add `golangci-lint` later by editing `quality_cmd`. |
-| `other` | none | Everything. The CI job is a placeholder that fails until you replace it, on purpose, so a missing gate is visible. |
+| `other` | Set `quality_cmd` explicitly | Supply a trusted check such as `make check` and optional `setup_cmd` for the CI runner. Without a check, CI fails with a placeholder. |
 
 ## A minimal manifest per stack
 
