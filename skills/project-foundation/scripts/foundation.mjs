@@ -12,6 +12,7 @@
 // Preset releases can commit a version bump and tag it locally. Ordinary project generation
 // records the effective answers and generated file hashes in .project-foundation.json.
 import { execFileSync } from "node:child_process";
+import { describeInspection, inspectRepository } from "./lib/inspect.mjs";
 import { skillsCommand, reportSkills } from "./lib/catalog.mjs";
 import { describe, manage, refresh, selectPreset, suggestedPreset, validate } from "./lib/presets.mjs";
 import { createHash } from "node:crypto";
@@ -415,6 +416,8 @@ function foundationHint(target, answers, out) {
 
 const USAGE = `Usage: project-foundation <command> [options]   (or: node foundation.mjs <command>)
 
+  inspect   [--target <repository>] [--json]
+  preset    extract <name> --from <repository> --target <preset-directory> [--apply]
   skills    update project-foundation [--apply] [--agent <name>]
   skills    doctor | catalog | info <id> | check | add <id>... [--apply] | sync [--apply] [--agent <name>]
   preset    init [name] | export [name] --from <project> | validate | preview | release [major|minor|patch]
@@ -466,6 +469,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
       org: { type: "string" },
       "accept-source": { type: "string", multiple: true },
       agent: { type: "string" },
+      json: { type: "boolean" },
       from: { type: "string" },
       "check-remote": { type: "boolean" },
       "core-only": { type: "boolean" },
@@ -485,6 +489,16 @@ export async function main(argv, out = console.log, input = process.stdin) {
     },
     allowPositionals: true,
   });
+  if (command === "inspect") {
+    if (positionals.length || Object.keys(values).some(key => !["target", "json"].includes(key))) {
+      throw new UserError("Expected inspect [--target <repository>] [--json]");
+    }
+    const report = inspectRepository(values.target ?? ".");
+    if (values.json) out(JSON.stringify(report, null, 2));
+    else describeInspection(report, out);
+    return 0;
+  }
+  if (values.json) throw new UserError("--json is for inspect");
   const switching = command === "preset" && positionals[0] === "switch";
   const check = values["check-remote"] || values["preset-only"];
   if (switching && positionals.length !== 2) throw new UserError("Expected preset switch <source>");

@@ -1,6 +1,6 @@
 // `init` with no answers file: look at the repository, ask only what cannot be seen, build the answers.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { lstatSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 
@@ -25,7 +25,7 @@ const kebab = (text) => {
 
 /** Stacks found in the folder itself, or else one to three levels down: [{ path, profile }]. */
 export function detectStacks(root, maxDepth = 3) {
-  const at = (dir) => MANIFESTS.find(([file]) => existsSync(path.join(dir, file)))?.[1];
+  const at = (dir) => MANIFESTS.find(([file]) => lstatSync(path.join(dir, file), { throwIfNoEntry: false })?.isFile())?.[1];
   const rootStack = at(root);
   // A root manifest with nothing nested is a single project; with component folders below it (a Cargo or npm workspace,
   // a Maven parent) the folders are the components.

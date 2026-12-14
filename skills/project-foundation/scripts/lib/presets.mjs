@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
+import { checkDestination, inspectRepository } from "./inspect.mjs";
 import { resolveCatalog } from "./catalog.mjs";
 import { parseRemote } from "./interview.mjs";
 import { UserError, readJson } from "./answers.mjs";
@@ -145,9 +146,18 @@ export async function manage(args, values, out, readProject, plan, asker) {
     out(name + " → " + describe(selected));
     return 0;
   }
-  if (action === "init" || action === "export") {
+  if (["init", "export", "extract"].includes(action)) {
     let data = { name: name ?? path.basename(dir), version: "1.0.0", defaults: {}, instructions: "", templates: {} };
-    if (action === "export") {
+    if (action === "extract") {
+      if (args.length !== 2 || !values.from || !values.target ||
+          Object.keys(values).some(key => !["target", "from", "apply", "dry-run"].includes(key))) {
+        fail("Expected preset extract <name> --from <repository> --target <preset-directory> [--apply]");
+      }
+      const report = inspectRepository(values.from);
+      checkDestination(values.from, dir);
+      data.defaults = report.defaults;
+      if (report.recommended.length) data.skills = { recommended: report.recommended };
+    } else if (action === "export") {
       const { answers } = readProject(path.resolve(values.from ?? "."));
       for (const key of [...flags, ...limits, "default_branch"]) {
         if (Object.hasOwn(answers, key)) data.defaults[key] = answers[key];
@@ -159,14 +169,14 @@ export async function manage(args, values, out, readProject, plan, asker) {
       data.instructions = await asker.ask("Additional agent instructions?", "");
     }
     out(json(validate(data)));
-    if (values["dry-run"] || (action === "export" && !values.apply)) return 0;
+    if (values["dry-run"] || (action !== "init" && !values.apply)) return 0;
     if (existsSync(dest)) fail("Refusing to overwrite " + dest);
     mkdirSync(dir, { recursive: true });
     writeFileSync(dest, json(data), { flag: "wx" });
     out("Created " + dest);
     return 0;
   }
-  if (!["preview", "validate", "release"].includes(action)) fail("Expected preset init, export, validate, preview, release, add, list or switch");
+  if (!["preview", "validate", "release"].includes(action)) fail("Expected preset init, extract, export, validate, preview, release, add, list or switch");
   if (!existsSync(dest)) fail("Missing " + dest);
   const data = load(readFileSync(dest, "utf8"));
   const config = values.config ? readJson(values.config) : { project_name: "Demo", project_slug: "demo", description: "Demo", owner: "example", repo: "demo", profile: "node" };
