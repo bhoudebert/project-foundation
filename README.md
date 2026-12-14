@@ -21,7 +21,7 @@ Claude, Codex, Gemini and Copilot follow it. Git and CI hold them to it.</p>
 <p align="center">
   <a href="docs/start-here.md"><strong>Start here</strong></a> ·
   <a href="docs/getting-started.md">Quickstart</a> ·
-  <a href="docs/README.md">Guides</a> ·
+  <a href="docs/README.md">Documentation</a> ·
   <a href="docs/cli.md">Reference</a> ·
   <a href="docs/glossary.md">Glossary</a> ·
   <a href="https://bhoudebert.github.io/project-foundation/">Site</a>

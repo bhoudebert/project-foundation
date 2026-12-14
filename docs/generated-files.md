@@ -48,6 +48,7 @@ The path from idea to release (docs/EVOLVING.md), an architecture skeleton, and 
 
 | File | What it is | When |
 | --- | --- | --- |
+| `docs/README.md` | The project documentation index organised by reader need using Diátaxis. | always |
 | `docs/EVOLVING.md` | The path every change follows, from idea to release, step by step. | always |
 | `docs/ENGINEERING.md` | A skeleton for how the project is built: overview, layout, rules the code enforces, services. | always |
 | `docs/adr/README.md` | The index of decision records. | always |

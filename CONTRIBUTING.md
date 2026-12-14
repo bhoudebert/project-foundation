@@ -14,7 +14,7 @@ Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
    ([how to add one](skills/project-foundation/references/stacks.md#adding-a-stack)).
 3. **A template that does not hold up on a real repository.** Say which file, what the repository looked like, and what you expected.
 4. **Another agent.** A thin file that points to `AGENTS.md`, as for Claude and Gemini; never a second copy of the rules.
-5. **Documentation** that would have saved you time.
+5. **Documentation** that would have saved you time. [Choose a page by reader need](docs/guides/documentation.md).
 
 ## Setup
 

@@ -21,6 +21,7 @@
   "@@component_path@@/.nvmrc": "Pins the Node version for the component, read by CI and by version managers.",
   "@@component_path@@/rust-toolchain.toml": "Pins the Rust channel with rustfmt and clippy, read by CI and by rustup.",
   "@@component_path@@/.python-version": "Pins the Python version for the component, read by CI and by version managers.",
+  "docs/README.md": "The project documentation index organised by reader need using Diátaxis.",
   "docs/EVOLVING.md": "The path every change follows, from idea to release, step by step.",
   "docs/ENGINEERING.md": "A skeleton for how the project is built: overview, layout, rules the code enforces, services.",
   "docs/adr/README.md": "The index of decision records.",
