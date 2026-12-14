@@ -3,10 +3,21 @@
     runs-on: ubuntu-latest
 @@#if monorepo@@    needs: changes
     if: needs.changes.outputs.@@component_key@@ == 'true'
-@@/if@@    steps:
+@@/if@@    defaults:
+      run:
+        working-directory: @@component_path@@
+    steps:
       - uses: actions/checkout@v7
-      # TODO: set up the toolchain of this component (a setup-* action), then run its quality gate.
+@@#if setup_cmd@@      - name: Set up
+        run: |
+@@setup_block@@
+@@/if@@
       - name: Quality gate
         run: |
+@@#if quality_cmd@@
+@@quality_block@@
+@@/if@@
+@@#unless quality_cmd@@
           echo "Replace this step with the quality gate of @@component_name@@ (build, lint, tests)."
           exit 1
+@@/unless@@
