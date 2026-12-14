@@ -23,7 +23,12 @@ const VERSION = readFileSync(path.join(ROOT, "skills/project-foundation/VERSION"
 const tmp = mkdtempSync(path.join(os.tmpdir(), "site-"));
 const sh = (cmd, args, options = {}) => spawnSync(cmd, args, { encoding: "utf8", ...options });
 const git = (repo, ...args) => sh("git", ["-C", repo, "-c", "user.name=Ada", "-c", "user.email=ada@example.com", ...args]);
-const escapeHtml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escapeHtml = (text) => text
+  .replace(/&/g, "&amp;")
+  .replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;")
+  .replace(/'/g, "&#39;");
 
 const BASE = { project_name: "billing", project_slug: "billing", description: "Invoicing for small shops.", owner: "acme", repo: "billing", profile: "node", no_attribution: true };
 
