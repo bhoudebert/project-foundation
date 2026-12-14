@@ -34,13 +34,14 @@ The same two fields are allowed at the top level of a preset's `foundation.json`
 
 This example replaces the design source and adds ERP. Substitute your own repositories.
 Omit either field when you only need inventory or policy. IDs use lowercase letters, digits,
-underscores and hyphens. The provider accepts GitHub `owner/repo`, including private repositories
-accessible through Git. Add `ref` with a full 40-character commit for reproducible selection.
+underscores and hyphens. The provider accepts GitHub `owner/repo`, with a compatible standalone SKILL.md. The temporary home can limit access to
+private repositories that rely on credentials in a personal Git configuration. Add `ref` with a full 40-character commit for reproducible selection.
 An unpinned definition follows the repository on first install. Commit `skills-lock.json` to
 share the resolved revision. Keep credentials out of configuration.
 
 | Command | Result |
 | --- | --- |
+| `skills doctor` | Report project copies and Claude link state. Does not inspect personal skills or plugins. |
 | `skills catalog` or `skills list` | Show effective IDs, policy, origin, source and local state. |
 | `skills info <id>` | Inspect an entry, including which layer it replaced. |
 | `skills check` | Exit 1 for missing required skills, changed sources or forbidden installations. |
@@ -48,12 +49,32 @@ share the resolved revision. Keep credentials out of configuration.
 | `skills sync` | Preview required installations only. |
 
 Use `--target <project>` to select a repository. Only `add` and `sync` with `--apply` install skills.
-They invoke `npx --yes skills@1.11.0 add` with project scope and provider agent detection. This
-can use the network and write agent files. Review each source as code with agent permissions.
+Use the Git repository root. Foundation stages each named skill with `npx --yes skills@1.11.0 add`
+in a temporary workspace with a temporary home. It verifies the source, requested commit and
+content hash before importing that skill directory and merging its version 2 lock entry.
+The download uses the network. Review each source as code with agent permissions.
 A changed source, upstream name or pinned revision needs the exact `--accept-source` argument
 shown in the preview. Review the diff before committing. A provider failure can leave earlier
-installs in place. Check the lock and rerun the preview. Use `npx skills@1.11.0 install --frozen-lockfile`
-to restore the entire reviewed lock in a fresh checkout.
+installs in place. Check the lock and rerun the preview. Restore a missing optional entry with `skills add <id> --apply`.
+
+### Project agent paths
+
+The default destination is `.agents/skills/<id>`. Codex, Gemini CLI and GitHub Copilot
+share it. The provider uses its Codex layout inside the temporary workspace to obtain this
+directory. This does not install Codex. The optional `--agent` values are `codex`, `gemini-cli`,
+`github-copilot` and `claude-code`. Selecting a shared path does not limit discovery to one agent.
+
+```sh
+project-foundation skills doctor
+project-foundation skills add ponytail --agent claude-code
+project-foundation skills add ponytail --agent claude-code --apply
+```
+
+For Claude Code this adds a relative link under `.claude/skills/` to the same repository copy.
+An existing managed copy can be linked without a download. The filesystem must support symlinks.
+Review any occupied path yourself. The flag also works with `skills sync`. Foundation never
+installs global skills or plugins. A shared file path does not guarantee that an agent supports
+every tool, dependency or instruction mentioned in the skill.
 
 ### Inheritance and policy
 

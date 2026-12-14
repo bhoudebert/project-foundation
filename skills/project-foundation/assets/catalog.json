@@ -35,6 +35,30 @@
       "ref": "c82f95bc9d46711013adb11f692bcd915f559ce0",
       "category": "Documents", "license": "Apache-2.0", "tags": ["pdf"],
       "description": "Read, combine and extract content from PDF files."
+    },
+    "ponytail": {
+      "source": "DietrichGebert/ponytail", "skill": "ponytail",
+      "ref": "5cc61361772831d090f2f4c37129580d3be692ff",
+      "category": "Engineering", "license": "MIT", "tags": ["simplicity"],
+      "description": "Prefer the smallest change that solves a task. Standalone instructions only."
+    },
+    "ui-ux-pro-max": {
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill", "skill": "ui-ux-pro-max",
+      "ref": "dc798091282c826f85948d65968ac75492e62b9d",
+      "category": "Design", "license": "MIT", "tags": ["ui"],
+      "description": "Search design patterns and build a design system. Its search scripts require Python 3."
+    },
+    "gdpr-compliant": {
+      "source": "github/awesome-copilot", "skill": "gdpr-compliant",
+      "ref": "1db13942ffcb54ad2ebe87ce36d0683a898050e1",
+      "category": "Privacy", "license": "MIT", "tags": ["gdpr"],
+      "description": "Review data handling and retention decisions. Engineering guidance only, without legal certification."
+    },
+    "verification-before-completion": {
+      "source": "obra/superpowers", "skill": "verification-before-completion",
+      "ref": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "category": "Engineering", "license": "MIT", "tags": ["verification"],
+      "description": "Verify outcomes before reporting a change as complete."
     }
   }
 }

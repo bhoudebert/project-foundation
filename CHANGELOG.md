@@ -2,6 +2,11 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.7.1
+
+- Isolate downloads, check project paths with `skills doctor` and support explicit local Claude Code links.
+  Add standalone Ponytail, UI UX Pro Max, GDPR and Superpowers verification skills.
+
 ## 0.7.0
 
 - Browse a [skill catalogue](docs/skills.md) offline, extend or replace it in presets and projects,

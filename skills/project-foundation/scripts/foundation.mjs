@@ -331,7 +331,7 @@ export function status(target) {
 
 const USAGE = `Usage: project-foundation <command> [options]   (or: node foundation.mjs <command>)
 
-  skills    catalog | info <id> | check | add <id>... [--apply] | sync [--apply]
+  skills    doctor | catalog | info <id> | check | add <id>... [--apply] | sync [--apply] [--agent <name>]
   preset    init [name] | export [name] --from <project> | validate | preview | release [major|minor|patch]
             add <alias> <source> [--org <owner>] | list | switch <source> [--apply]
             --target <directory> selects the preset or project. Export and release preview until --apply.
@@ -379,6 +379,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
       preset: { type: "string" },
       org: { type: "string" },
       "accept-source": { type: "string", multiple: true },
+      agent: { type: "string" },
       from: { type: "string" },
       "check-remote": { type: "boolean" },
       "core-only": { type: "boolean" },

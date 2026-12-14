@@ -7,7 +7,10 @@ description: Bootstrap or retrofit a repository with a complete, agent-compatibl
 
 ## Project skills
 
-Apply the branch rules below before writes. Use `skills catalog`, `skills info <id>` and `skills check`
+Apply the branch rules below before writes. Use `skills doctor` for repository paths. Keep personal installations,
+plugins and hooks untouched. Use the shared project directory by default and pass `--agent claude-code`
+when a local Claude link is requested. Check dependencies before claiming runtime support.
+Use `skills catalog`, `skills info <id>` and `skills check`
 through this skill's CLI. Read the recorded preset and `foundation.skills.json` for local policy.
 Use `catalog.mode` (extend or replace), `catalog.exclude` and `catalog.skills` keyed by ID.
 Each definition has a GitHub source, upstream skill and optional full commit ref.

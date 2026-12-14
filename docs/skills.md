@@ -15,7 +15,7 @@ See [skill configuration](cli.md#skills) for exclusions, required skills and sou
 
 ## Bundled skills
 
-Each source links to the selected revision. The provider chooses compatible project agents.
+Each source links to the selected revision. Skills use the shared project directory. Request a Claude Code link with `--agent claude-code`.
 Review the upstream terms and any tools a skill requires before use.
 
 ### frontend-design
@@ -65,6 +65,38 @@ Read, combine and extract content from PDF files.
 Documents · pdf · Apache-2.0
 
 [anthropics/skills](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0) · `pdf` · `c82f95bc9d`
+
+### ponytail
+
+Prefer the smallest change that solves a task. Standalone instructions only.
+
+Engineering · simplicity · MIT
+
+[DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail/tree/5cc61361772831d090f2f4c37129580d3be692ff) · `ponytail` · `5cc6136177`
+
+### ui-ux-pro-max
+
+Search design patterns and build a design system. Its search scripts require Python 3.
+
+Design · ui · MIT
+
+[nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/dc798091282c826f85948d65968ac75492e62b9d) · `ui-ux-pro-max` · `dc79809128`
+
+### gdpr-compliant
+
+Review data handling and retention decisions. Engineering guidance only, without legal certification.
+
+Privacy · gdpr · MIT
+
+[github/awesome-copilot](https://github.com/github/awesome-copilot/tree/1db13942ffcb54ad2ebe87ce36d0683a898050e1) · `gdpr-compliant` · `1db13942ff`
+
+### verification-before-completion
+
+Verify outcomes before reporting a change as complete.
+
+Engineering · verification · MIT
+
+[obra/superpowers](https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195) · `verification-before-completion` · `522986dabe`
 
 <!-- docs-nav:start -->
 ---

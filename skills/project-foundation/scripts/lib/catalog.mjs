@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { checkAgent, linkClaude, linkState, preflight, safePath, stageSkill } from "./project-skills.mjs";
 import { ASSETS, UserError, readJson } from "./answers.mjs";
 
 const bundled = readJson(path.join(ASSETS, "catalog.json"));
@@ -103,8 +104,11 @@ const address = item => item.source + (item.ref ? "@" + item.ref : "");
 const providerName = item => address(item) + "/" + item.skill;
 function inspect(target, item, locks) {
   const dir = path.join(target, ".agents", "skills", item.id);
+  if (lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    return { ...item, dir, state: "unmanaged", present: true };
+  }
   const lock = Object.hasOwn(locks, item.id) ? locks[item.id] : undefined;
-  const present = existsSync(path.join(dir, "SKILL.md"));
+  const present = existsSync(safePath(dir, "SKILL.md"));
   const changed = lock && ((lock.sourceType && lock.sourceType !== "github") || lock.source !== item.source || (lock.skillName ?? item.id) !== item.skill ||
     (item.ref && lock.commit !== item.ref));
   let state = "installed";
@@ -116,10 +120,11 @@ function inspect(target, item, locks) {
 }
 
 export function inventory(target, preset) {
-  const project = optional(path.join(target, "foundation.skills.json"));
+  const project = optional(safePath(target, "foundation.skills.json"));
   const { entries, forbidden } = resolveCatalog(preset?.data, project);
-  const locks = optional(path.join(target, "skills-lock.json")).skills ?? {};
+  const locks = optional(safePath(target, "skills-lock.json")).skills ?? {};
   if (!object(locks)) fail("Invalid skills-lock.json");
+  safePath(target, ".agents/skills");
   const items = [...entries.values()].map(item => inspect(target, item, locks));
   const violations = [...forbidden].filter(id => Object.hasOwn(locks, id) || existsSync(path.join(target, ".agents", "skills", id)));
   return { items, violations };
@@ -141,12 +146,23 @@ export function reportSkills(target, preset, out) {
 }
 
 function install(target, args) {
-  const result = spawnSync("npx", args, { cwd: target, stdio: "inherit", timeout: 180000 });
+  const home = path.join(target, "home");
+  const env = { ...process.env, HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: path.join(home, ".config"),
+    XDG_CACHE_HOME: path.join(home, ".cache"), npm_config_cache: path.join(home, "npm-cache"), DISABLE_TELEMETRY: "1" };
+  for (const key of ["CODEX_HOME", "CLAUDE_CONFIG_DIR", "AGENTS_HOME", "GIT_DIR", "GIT_WORK_TREE"]) delete env[key];
+  const result = spawnSync("npx", args, { cwd: target, env, stdio: "inherit", timeout: 180000 });
   if (result.status !== 0) fail("skills provider failed. Review the project and lockfile before retrying.");
 }
 
 export function skillsCommand(target, preset, [action = "catalog", ...names], options, out, run = install) {
   const { items, violations } = inventory(target, preset);
+  checkAgent(options.agent);
+  if (action === "doctor") {
+    if (names.length) fail("Unexpected skill IDs");
+    out("Repository only. Codex, Gemini CLI and GitHub Copilot share .agents/skills. Claude Code uses .claude/skills.");
+    for (const item of items) out(summary(item) + "  Claude path: " + linkState(target, item.id));
+    return reportSkills(target, preset, out);
+  }
   if (["catalog", "list", "check", "sync"].includes(action) && names.length) fail("Unexpected skill IDs");
   if (action === "catalog" || action === "list") {
     for (const item of items) out(summary(item));
@@ -171,7 +187,12 @@ export function skillsCommand(target, preset, [action = "catalog", ...names], op
   for (const item of selected) {
     out(summary(item));
     if (item.policy === "forbidden") fail("Forbidden skill: " + item.id);
-    if (item.state === "installed") continue;
+    const link = options.agent === "claude-code" && linkState(target, item.id) !== "linked";
+    if (link) out("Link .claude/skills/" + item.id + " to the shared project skill");
+    if (item.state === "installed") {
+      if (link) jobs.push({ item, link });
+      continue;
+    }
     if (item.state === "locally modified") fail("Refusing to overwrite local changes to " + item.id);
     if (item.state === "unmanaged") fail("Refusing to overwrite unmanaged skill " + item.id);
     if (item.state === "source changed") {
@@ -183,21 +204,24 @@ export function skillsCommand(target, preset, [action = "catalog", ...names], op
     if (pin !== undefined && (typeof pin !== "string" || !/^[a-f0-9]{40}$/.test(pin))) fail("Invalid locked commit");
     const args = ["--yes", "skills@1.11.0", "add", address({ ...item, ref: pin }), "--skill", item.skill];
     if (item.id !== item.skill) args.push("--rename", item.id);
-    args.push("--yes");
-    out("npx " + args.join(" "));
-    if (options.apply) {
-      for (const part of [".agents", ".agents/skills", ".agents/skills/" + item.id, "skills-lock.json"]) {
-        if (lstatSync(path.join(target, part), { throwIfNoEntry: false })?.isSymbolicLink()) fail("Refusing linked path: " + part);
-      }
-      if (existsSync(item.dir) && !clean(item.dir, item.lock)) fail("Refusing to replace local changes to " + item.id);
-    }
-    jobs.push({ item, args });
+    args.push("--agent", "codex", "--yes");
+    out("Temporary workspace only: npx " + args.join(" "));
+    jobs.push({ item, args, link, pin });
   }
   if (!jobs.length) out("No skills to install.");
   else if (!options.apply) out("Preview only. Review sources before adding --apply.");
-  else for (const { item, args } of jobs) {
-    run(target, args);
-    if (inventory(target, preset).items.find(i => i.id === item.id)?.state !== "installed") fail("Installation not confirmed: " + item.id);
+  else {
+    for (const { item } of jobs) {
+      preflight(target, item, options.agent);
+      if (existsSync(item.dir) && !clean(item.dir, item.lock)) fail("Refusing to replace local changes to " + item.id);
+    }
+    for (const { item, args, link, pin } of jobs) {
+      if (args) stageSkill(target, item, args, run, (folder, entry) =>
+        entry.sourceType === "github" && entry.source === item.source && (entry.skillName ?? item.id) === item.skill &&
+        (!pin || entry.commit === pin) && clean(folder, entry));
+      if (link) linkClaude(target, item.id);
+      if (inventory(target, preset).items.find(i => i.id === item.id)?.state !== "installed") fail("Installation not confirmed: " + item.id);
+    }
   }
   return violations.length ? 1 : 0;
 }

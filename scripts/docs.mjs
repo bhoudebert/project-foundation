@@ -207,7 +207,7 @@ function skillCatalogue() {
     "Review the source and commit. Repeat the add command with `--apply` to install for this project.",
     "See [skill configuration](cli.md#skills) for exclusions, required skills and source changes.", "",
     "## Bundled skills", "",
-    "Each source links to the selected revision. The provider chooses compatible project agents.",
+    "Each source links to the selected revision. Skills use the shared project directory. Request a Claude Code link with `--agent claude-code`.",
     "Review the upstream terms and any tools a skill requires before use.", "",
   ];
   for (const [id, skill] of Object.entries(skills)) {
