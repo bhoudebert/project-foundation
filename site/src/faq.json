@@ -1,7 +1,7 @@
 [
   {
     "q": "Does it overwrite my files?",
-    "a": "No. A file that exists is skipped and listed, and <code>.gitignore</code> only gains the lines it lacks. <code>upgrade</code> never touches a file you edited: the new template lands beside it as <code>&lt;file&gt;.upstream</code>."
+    "a": "By default, setup skips existing files and adds missing ignore rules. During upgrades, you can opt into Markdown merges with <code>--merge-docs</code>. If edits overlap, Foundation keeps your file and writes a separate proposal for review."
   },
   {
     "q": "Which agents does it support?",
@@ -16,8 +16,8 @@
     "a": "The generator runs locally without a model. Downloading presets or installing external skills uses the network. An agent can run the interview for you, or you can run it yourself."
   },
   {
-    "q": "Which stacks?",
-    "a": "Node and TypeScript, Java with Maven or Gradle, Rust, Python and Go, plus an “other” profile. A monorepo can mix them: each component gets its own job, and one required check waits for all of them."
+    "q": "Can we keep our existing tools?",
+    "a": "Yes. Share the same agent rules across repositories while each project defines its own build and test commands. Built-in profiles provide defaults. With the <code>other</code> profile, configure your CI environment and quality check before the first push. <a href=\"docs/cli.html\">See configuration options →</a>"
   },
   {
     "q": "What does it do on GitHub?",
@@ -25,7 +25,7 @@
   },
   {
     "q": "How do updates work?",
-    "a": "<code>npx skills update</code> updates the skill. <code>upgrade</code> then compares what it generated, hash by hash, with the new templates, and writes only the files you have not edited."
+    "a": "Run <code>skills update project-foundation</code> to preview a new revision of the project skill. Run <code>upgrade</code> separately to review template changes. Add <code>--apply</code> to each command when ready."
   },
   {
     "q": "What stops an agent working on main?",

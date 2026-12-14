@@ -21,9 +21,9 @@
 <main id="home">
   <section class="wrap hero">
     <div class="lead">
-      <a class="release" href="docs/changelog.html"><span>v{{VERSION}}</span> Project skills are here <b>→</b></a>
+      <a class="release" href="docs/changelog.html"><span>v{{VERSION}}</span> What’s new in Foundation <b>→</b></a>
       <h1>One foundation.<br><em>Every AI agent.</em></h1>
-      <p>Give your coding agents shared rules, project skills and automated checks. Define your team’s standards once and reuse them across repositories.</p>
+      <p>Bring your own stack. Give your AI agents one set of team rules, then choose the skills and checks each repository needs.</p>
       <div class="actions"><a class="primary" href="docs/getting-started.html">Get started <span>→</span></a><a class="secondary" href="#product"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2 14 8 3 14Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Try the demo</a></div>
       <div class="command"><code>npx github:bhoudebert/project-foundation init</code><button class="copy" aria-label="Copy initialization command" title="Copy command"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M12 5V4Q12 2 10 2H4Q2 2 2 4V11Q2 13 5 13"/></svg></button><span role="status"></span></div>
     </div>
@@ -39,7 +39,7 @@
   <section class="wrap block" id="product">
     <small>01 / REPOSITORY SETUP</small>
     <h2>See what lands in your repo.</h2>
-    <p>Start with {{FILES}} files for a sample Node.js project. The file list comes from the same generator you run locally.</p>
+    <p>Start with {{FILES}} files in this sample repository. Toggle a feature to see exactly which files Foundation would generate.</p>
     <div class="lab">
       <div class="options"><strong>Project options</strong>{{CONTROLS}}<button id="reset">Reset defaults</button></div>
       <div class="terminal">
@@ -52,14 +52,14 @@
   </section>
   <section class="wrap block split" id="presets">
     <div><small>02 / TEAM PRESETS</small><h2>Set the standard.<br>Keep local edits.</h2>
-    <p>Share a versioned preset across teams. Each project remembers its choices and keeps working offline. Preview upgrades before applying them.</p>
+    <p>Publish your team’s rules as a versioned preset. Each repository remembers its own choices. Preview updates and review conflicts before changing local work.</p>
     <a class="more" href="docs/guides/presets.html">Create a preset →</a></div>
-    <div class="terminal"><div class="title">Upgrade preview <span>Python</span></div><pre>{{UPGRADE}}</pre></div>
+    <div class="terminal"><div class="title">Upgrade preview <span>Dry run</span></div><pre>{{UPGRADE}}</pre></div>
   </section>
   <section class="wrap block" id="skills">
     <small>03 / SKILL CATALOGUE</small>
     <h2>Choose skills by project.</h2>
-    <p>Browse pinned revisions. Preview a skill before installing it inside your repository. Personal plugins stay untouched.</p>
+    <p>Set required skills for the team and let each project choose the rest. Preview installs, lock revisions in Git and leave personal plugins untouched.</p>
     <div class="filters" aria-label="Filter by category">{{FILTERS}}</div>
     <div class="cards">{{CARDS}}</div>
     <a class="more" href="docs/cli.html#skills">Configure a team catalogue →</a>
