@@ -158,25 +158,24 @@ templates; keep the project's own wording where it already says the same thing).
 
 ### 2. Interview, briefly, and wait for the answer
 
-**Stop and ask before generating anything.** What you detected (stacks, GitHub owner and repo, the name) are facts you can state.
-The choices are the user's: whether the repository is public or private and so whether CodeQL runs (private needs the paid
-GitHub Code Security, see `references/interview.md`), whether the installed skill is committed into the repository (a repository that has it works the same for
-every contributor), whether agents open pull requests themselves, the Nix dev shell, release automation, spec-driven, the
-attribution rule, the maintainer, and any command that does not fit what you saw (the quality gate above all). A default is a proposal, not a decision, so never apply
-one silently.
+Read the selected preset and profile first. Apply explicit user choices over preset defaults and
+flag conflicts with required policies. Keep inherited values out of the answers file so future
+preset changes can flow through. Use `references/interview.md` as a checklist.
 
-Send **one message** with: what you found, then a numbered list of every choice with the default you suggest, and end with
-"Reply with changes, or say go." Then wait. `references/interview.md` has the questions and the answers file. Skip the wait
-only when the user said so in this conversation ("don't ask", "use the defaults"), or when no one can answer (a subagent, a
-script); in that case state each default you chose, in one line each, in your report.
+Send one compact summary of detected facts and proposed settings, including license, maintainer,
+agent permissions and what will be tracked. Ask only for missing decisions. On an empty repository
+group them by project identity and purpose, stack and layout, and visibility. Ask about paid CodeQL
+only if relevant. Flag unresolved conflicts and any missing information needed for a safe preview.
+Do not repeat questions the user already answered. Let the user override proposals in one reply.
 
-After the answers, before writing, show the dry-run file list (step 3) and let the user say go or exclude something.
+Wait for confirmation unless the user already authorized defaults or unattended operation.
+Show the dry run before writing. If the user already approved applying a matching preview, proceed
+without another round. Pause on unexpected changes. Use the same preset and profile flags on both runs.
 
 ### 3. Write the answers file and preview
 
-If the user has the `project-foundation` command (`npm link` from the skills repository, or `npx github:bhoudebert/project-foundation`), the
-simplest path is to tell them to run `project-foundation init` in the repository: it detects the stacks and the GitHub owner and repo,
-asks the rest, and needs no answers file. Otherwise write `answers.json` outside the repository (or in `/tmp`), then:
+Write `answers.json` outside the repository. Include explicit overrides and project-specific facts.
+Append `--preset <source>` and any selected `--preset-profile <name>` to both commands when applicable.
 
 ```bash
 node <skill>/scripts/foundation.mjs init --config answers.json --target <repo> --dry-run
@@ -203,13 +202,21 @@ generated file; the one rule is that `quality_cmd` runs everything CI runs.
 
 ### 5. Replace the placeholders
 
-Every `<!-- ... -->` comment in the generated documents asks for something only this project knows: the product status, the
-code conventions a newcomer gets wrong (`AGENTS.md`, "Code conventions"), what the software reaches (`SECURITY.md`), the
-documentation index (`docs/README.md` — link a guided first success, task recipes, exact facts and design rationale from local sources),
-overview and rules the code enforces (`docs/ENGINEERING.md`), what helps most (`CONTRIBUTING.md`). Fill the ones you can
-answer from the code and the conversation, and never invent facts for the rest. Leave those comments in place, and end your
-report with the list (`grep -rn "<!--" --include="*.md" .` finds them) so the user knows what is still theirs to write. A few
-comments are meant to stay: the Claude-only and Gemini-only notes under the import line, and the hints in the PR template. Keep `AGENTS.md` short (Codex reads 32 KiB at most) and the Copilot file under
+After scaffolding and running checks, finish the newly generated documents in the same change.
+Use repository files, observed results and confirmed user choices. Preserve existing project text.
+For example, on a minimal project:
+
+- In README, describe what currently runs and give a reproducible command with its observed result.
+- In AGENTS and CONTRIBUTING, document actual source and test paths, formatting and verification.
+- In docs/ENGINEERING, trace the entry point to its tests and identify rules enforced by specific code.
+  In SECURITY, distinguish runtime access from development tools. Avoid unsupported security claims.
+- In docs/README, link existing local pages by reader task. Check relative links and headings.
+  Keep each page focused on one Diátaxis purpose. Never fetch the Diátaxis website.
+- In ROADMAP, include only confirmed plans. Leave genuinely unknown items as comments.
+
+Review the generated files again. Report remaining decisions with the file and what is missing.
+Exclude installed skills, agent import notes and PR author hints. Mention that edited templates
+are local customizations for future upgrades. Keep `AGENTS.md` short (Codex reads 32 KiB at most) and the Copilot file under
 about 4,000 characters (code review reads only the start).
 
 ### 6. Verify, and show the evidence

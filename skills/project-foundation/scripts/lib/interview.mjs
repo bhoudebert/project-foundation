@@ -106,7 +106,7 @@ export function lineAsker(input = process.stdin, output = process.stdout) {
     const answer = (await ask(`${question} (y/n)`, fallback ? "y" : "n")).toLowerCase();
     return answer.startsWith("y");
   };
-  return { ask, yesNo, close: () => rl.close() };
+  return { ask, yesNo, scripted: !input.isTTY, close: () => rl.close() };
 }
 
 const PROFILES = ["node", "java-maven", "java-gradle", "rust", "python", "go", "other"];
@@ -163,13 +163,23 @@ export async function interview(target, asker, { defaults = {}, hasNix = false, 
     }
   }
 
-  answers.nix = await yesNo("Add a Nix dev shell (flake.nix, direnv)?", defaults.nix ?? hasNix);
-  answers.release_please = await yesNo("Automate releases with release-please?", defaults.release_please ?? true);
-  if (!answers.components && answers.profile === "node") {
-    answers.spec_driven = await yesNo("Spec-driven development (openspec and the spec-drift reviewer)?", defaults.spec_driven ?? false);
+  const keys = ["nix", "release_please", "agent_opens_prs", "skill_in_repo", "no_attribution"];
+  if (answers.profile === "node") keys.push("spec_driven");
+  const supplied = keys.filter(key => Object.hasOwn(defaults, key));
+  let customize = true;
+  if (!asker.scripted && supplied.length > 1) {
+    out("Preset settings: " + supplied.map(key => key + "=" + defaults[key]).join(", "));
+    customize = await yesNo("Customize these preset settings for this project?", false);
   }
-  answers.agent_opens_prs = await yesNo("Should agents open pull requests themselves (push a branch, gh pr create)?", defaults.agent_opens_prs ?? true);
-  answers.skill_in_repo = await yesNo("Commit the installed skill into the repository, so every contributor and agent has it?", defaults.skill_in_repo ?? true);
-  answers.no_attribution = await yesNo("Forbid attribution trailers and generated-by footers in commits?", defaults.no_attribution ?? true);
+  const choose = (key, question, fallback) =>
+    !customize && supplied.includes(key) ? defaults[key] : yesNo(question, fallback);
+  answers.nix = await choose("nix", "Add a Nix dev shell (flake.nix, direnv)?", defaults.nix ?? hasNix);
+  answers.release_please = await choose("release_please", "Automate releases with release-please?", defaults.release_please ?? true);
+  if (!answers.components && answers.profile === "node") {
+    answers.spec_driven = await choose("spec_driven", "Spec-driven development (openspec and the spec-drift reviewer)?", defaults.spec_driven ?? false);
+  }
+  answers.agent_opens_prs = await choose("agent_opens_prs", "Should agents open pull requests themselves (push a branch, gh pr create)?", defaults.agent_opens_prs ?? true);
+  answers.skill_in_repo = await choose("skill_in_repo", "Commit the installed skill into the repository, so every contributor and agent has it?", defaults.skill_in_repo ?? true);
+  answers.no_attribution = await choose("no_attribution", "Forbid attribution trailers and generated-by footers in commits?", defaults.no_attribution ?? true);
   return answers;
 }

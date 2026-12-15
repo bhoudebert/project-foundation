@@ -48,11 +48,13 @@ The very first commit of a repository may go on `main`; every later one belongs 
 
 ## 6. Finish the documents
 
-Every `<!-- … -->` comment in the generated Markdown asks for something only you know. List them:
+Ask the agent to finish the generated pages after running the checks. For example:
 
-```bash
-grep -rn "<!--" --include="*.md" .
-```
+> Document the command you just ran, its result and the source and test paths. Link the relevant
+> local guides from docs/README.md. Tell me which product decisions still need my input.
+
+Check the diff. Leave unconfirmed plans open. Keep the agent import notes and PR hints.
+Customized files are treated as local edits on upgrade.
 
 ## 7. Push and protect
 
