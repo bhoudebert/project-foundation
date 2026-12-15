@@ -4,6 +4,9 @@ How @@project_name@@ is built. Keep this page true: update it in the same pull r
 
 ## Overview
 
+@@description@@
+
+@@label@@
 <!-- One paragraph and one diagram: what the parts are and how a request flows through them. -->
 
 ## Layout
@@ -33,7 +36,9 @@ The reasons live in [`docs/adr/`](adr/README.md). The ones that shape everything
 
 ## Quality gate
 
-`@@quality_cmd@@` runs everything CI runs. The pull request checks are required on `@@default_branch@@`.
+@@#if quality_cmd@@Run `@@quality_cmd@@` from the repository root to check your changes.
+@@/if@@@@#unless quality_cmd@@<!-- Document the quality command once configured. -->
+@@/unless@@Check branch protection on `@@default_branch@@` before relying on required checks.
 
 ## External services
 

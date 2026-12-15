@@ -4,6 +4,11 @@ Use a preset when several repositories need the same defaults, instructions or p
 Each project keeps a copy in `.project-foundation.json`. A contributor needs no local alias
 or access to the preset repository to work with those files.
 
+During terminal init, two or more applicable preset choices for Nix, release automation,
+spec-driven development, agent PRs, repository skills and attribution appear together.
+Accept the group or choose to customize settings individually. Visibility and CodeQL remain
+separate. Piped interviews retain the individual prompts for scripted answers. With an agent, review the summary and answer only the open questions.
+
 ## Build a personal skill catalogue
 
 Use one repository such as `my-foundation` to version the tools you want to reuse.

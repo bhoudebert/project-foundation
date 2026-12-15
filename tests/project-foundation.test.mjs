@@ -552,6 +552,17 @@ describe("provenance, status and upgrade", () => {
     assert.equal(read(target, "docs/README.md"), "# Local");
   });
 
+  test("the documentation index renders the actual project gate and local decision links", () => {
+    const target = fresh("project-docs");
+    init({ config: { ...BASE, profile: "node", quality_cmd: "npm run verify" }, target });
+    for (const page of ["docs/README.md", "docs/ENGINEERING.md"]) {
+      assert.ok(read(target, page).includes("`npm run verify`"));
+    }
+    const decision = "adr/0003-one-agent-instruction-file.md";
+    assert.ok(read(target, "docs/README.md").includes("(" + decision + ")"));
+    assert.ok(existsSync(path.join(target, "docs", decision)));
+  });
+
   test("upgrade previews and adds the index, then preserves project edits", () => {
     const target = generate();
     const file = "docs/README.md";
@@ -875,6 +886,28 @@ describe("init without an answers file", () => {
     git(repo, "remote", "add", "origin", "git@github.com:acme/shop.git");
     const seen = detect(repo);
     assert.deepEqual([seen.owner, seen.repo, seen.description], ["acme", "shop", "A shop."]);
+  });
+
+  test("preset choices are grouped, editable and separate from private CodeQL consent", async () => {
+    const repo = fresh("preset-interview");
+    touch(repo, "package.json", "{}");
+    const defaults = { nix: false, release_please: true, skill_in_repo: false, codeql: true };
+    const initial = ["", "", "acme", "", "y", "", ""];
+    const asker = scripted(initial);
+    const logs = [];
+    const result = await interview(repo, asker, { defaults, hasNix: true, out: line => logs.push(line) });
+    assert.equal(result.codeql, false);
+    assert.equal(result.nix, false);
+    assert.equal(result.release_please, true);
+    assert.equal(result.skill_in_repo, false);
+    assert.ok(logs.some(line => line.includes("nix=false") && line.includes("skill_in_repo=false")));
+    assert.ok(!asker.asked.some(q => q.includes("Add a Nix")));
+    assert.ok(asker.asked.some(q => q.includes("Spec-driven")));
+    const edit = scripted([...initial, "y", "y"]);
+    assert.equal((await interview(repo, edit, { defaults, out: () => {} })).nix, true);
+    const pipe = { ...scripted([...initial, "y"]), scripted: true };
+    assert.equal((await interview(repo, pipe, { defaults, out: () => {} })).nix, true);
+    assert.ok(!pipe.asked.some(q => q.includes("Customize")));
   });
 
   test("asks only what it cannot see, and builds answers init accepts", async () => {
