@@ -27,6 +27,9 @@ See [a working example](guides/presets.md#choose-a-preset-profile).
 
 An upgrade or switch across major versions of the same named preset requires
 `--accept-major X.Y.Z` with `--apply`. The value must match the exact target version.
+Repeating the command with the same confirmation is allowed when the recorded preset snapshot
+is identical. A different profile or edited snapshot cannot reuse that confirmation at the same
+version. Unresolved proposals still return exit code 1.
 Preview first without either flag. A change to the recorded snapshot is blocked while
 a managed file has an adjacent `.upstream` proposal. See [migration steps](guides/presets.md#migrate-a-project-across-major-versions).
 

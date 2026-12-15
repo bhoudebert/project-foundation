@@ -330,6 +330,10 @@ test("major refresh needs exact approval and cannot silently move an existing pr
   await assert.rejects(run(...args, "--apply", "--accept-major", "2.0.1"), /match/);
   assert.equal(read(PROVENANCE), before);
   await run(...args, "--accept-major", "2.0.0", "--apply");
+  const migrated = read(PROVENANCE);
+  assert.equal((await run(...args, "--accept-major", "2.0.0", "--apply")).code, 0);
+  await assert.rejects(run(...args, "--accept-major", "2.0.1", "--apply"), /match/);
+  assert.equal(read(PROVENANCE), migrated);
   assert.equal(JSON.parse(read(PROVENANCE)).preset.data.version, "2.0.0");
 });
 
@@ -353,6 +357,9 @@ test("required profiles protect 1.x migration and pending internal proposals blo
   const proposal = page + ".upstream";
   assert.match(read(proposal), /Internal text/);
   const internal = read(PROVENANCE);
+  assert.equal((await run(...change, "internal", "--apply", "--accept-major", "2.0.0")).code, 1, "pending proposal still needs review");
+  assert.equal(read(PROVENANCE), internal);
+  await assert.rejects(run(...change, "opensource", "--apply", "--accept-major", "2.0.0"), /match/);
   await assert.rejects(run(...change, "opensource", "--apply"), /Resolve docs.*upstream/);
   assert.equal(read(PROVENANCE), internal);
   assert.equal(read(page), "Local edits");
@@ -426,4 +433,18 @@ test("switch keeps local text but drops old private merge bases and warns about 
   const audit = await report("audit");
   assert.ok(audit.notes.some(n => n.includes("private repository")));
   assert.ok(audit.violations.some(n => n.includes("Pending merge SECURITY.md")));
+});
+
+test("repeat an approved profile migration only for the identical snapshot", async t => {
+  const { publish, run, start, read, preset } = setup(t);
+  await start("--apply");
+  const profiles = { internal: { instructions: "Team rules" } };
+  publish("2.0.0", { profiles });
+  const migrate = () => run("preset", "switch", preset, "--preset-profile", "internal", "--accept-major", "2.0.0", "--apply");
+  assert.equal((await migrate()).code, 0);
+  const saved = [read(PROVENANCE), read("AGENTS.md")];
+  assert.equal((await migrate()).code, 0);
+  publish("2.0.0", { profiles, instructions: "Changed after approval" });
+  await assert.rejects(migrate(), /must match/);
+  assert.deepEqual([read(PROVENANCE), read("AGENTS.md")], saved);
 });

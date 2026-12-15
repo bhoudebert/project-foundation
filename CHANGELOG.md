@@ -2,6 +2,10 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.12.1
+
+- Allow retries of an approved major preset migration when the selected snapshot is unchanged.
+
 ## 0.12.0
 
 - Require exact confirmation for major preset changes and support mandatory profile selection.
