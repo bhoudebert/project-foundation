@@ -2,6 +2,13 @@
 
 Release Please maintains this changelog and `skills/project-foundation/VERSION` together.
 
+## [0.14.0](https://github.com/bhoudebert/project-foundation/compare/v0.13.0...v0.14.0) (2026-12-15)
+
+
+### Features
+
+* **init:** group preset choices and document project facts during setup ([#30](https://github.com/bhoudebert/project-foundation/issues/30)) ([6bb254c](https://github.com/bhoudebert/project-foundation/commit/6bb254c09194c1ec854cd7078d24ab6909951523))
+
 ## [0.13.0](https://github.com/bhoudebert/project-foundation/compare/v0.12.1...v0.13.0) (2026-12-15)
 
 
