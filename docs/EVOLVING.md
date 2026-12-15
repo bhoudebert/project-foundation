@@ -40,6 +40,30 @@ Conventional Commits, one concern per commit, in the order of this path (`docs(a
 `docs`). The pull request title is a Conventional Commit too: it becomes the commit on `main`. The template's checklist
 mirrors this document. The maintainer reviews and merges.
 
+## 6. Release
+
+On a push to main, Release Please reads the squash commits since the last release.
+A feature increments the minor version. A fix or performance improvement increments
+the patch. Breaking changes increment the minor before 1.0.0 and the major afterwards.
+A documentation-only change does not start a release.
+
+1. Review the proposed version, changelog, skill VERSION, manifest and npm metadata in the release PR.
+2. Wait for the required checks and squash-merge with the proposed release title.
+3. Check the Release workflow on main and the [GitHub releases](https://github.com/bhoudebert/project-foundation/releases)
+   for the matching `vX.Y.Z` tag and release notes. The package stays private on npm.
+
+The baseline is the last manual version, 0.12.1. The bootstrap SHA limits the first changelog
+to subsequent commits. The initial comparison link expects a historical `v0.12.1` tag at
+`ec915fc6648a4670b0ee34116d1bc8844ec2075b`. Verify that tag before relying on the link.
+
+### Repository setup
+
+For automatic checks on release PRs, configure the Actions secret `RELEASE_PLEASE_TOKEN`
+with a credential scoped to this repository with contents, pull requests and issues write access.
+The fallback GitHub Actions token requires permission to create pull requests and may
+leave required workflows waiting. After correcting permissions, rerun Release from
+Actions on main. Keep required checks enabled.
+
 <!-- docs-nav:start -->
 ---
 **Documentation:** [Start here](./start-here.md) · [Guides](./guides/new-project.md) · [Concepts](./concepts.md) · [Reference](./cli.md) · [Glossary](./glossary.md) · [All pages](./README.md)
