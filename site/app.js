@@ -31,9 +31,17 @@ const { startMask, filesByMask } = JSON.parse(select("#options").textContent);
 let mask = startMask;
 const switches = document.querySelectorAll("[data-bit]");
 function update(next) {
+  const before = new Set(filesByMask[mask]);
   mask = next;
   for (const button of switches) button.setAttribute("aria-checked", String(Boolean(mask & (1 << button.dataset.bit))));
   const paths = filesByMask[mask];
+  const added = paths.filter((path) => !before.has(path));
+  const removed = [...before].filter((path) => !paths.includes(path));
+  const changes = select("#changes");
+  changes.hidden = mask === startMask && !added.length && !removed.length;
+  changes.textContent = [added.length && "Added " + added.join(", "), removed.length && "Removed " + removed.join(", ")]
+    .filter(Boolean)
+    .join(" · ");
   select("[data-total]").textContent = paths.length;
   const folders = new Map();
   for (const file of paths) {
@@ -52,7 +60,11 @@ function update(next) {
   select("#tree").replaceChildren(...folders.values());
 }
 for (const button of switches) button.onclick = () => update(mask ^ (1 << button.dataset.bit));
-select("#reset").onclick = () => update(startMask);
+select("#reset").onclick = () => {
+  update(startMask);
+  select("#changes").hidden = true;
+  select("#tree").scrollTop = 0;
+};
 const filters = document.querySelectorAll(".filters button");
 for (const button of filters)
   button.onclick = () => {
@@ -60,3 +72,13 @@ for (const button of filters)
     for (const card of document.querySelectorAll(".card"))
       card.hidden = button !== filters[0] && card.dataset.category !== button.textContent;
   };
+
+const profiles = document.querySelectorAll("[data-profile]");
+for (const button of profiles) {
+  button.onclick = () => {
+    for (const other of profiles) other.setAttribute("aria-pressed", String(other === button));
+    for (const panel of document.querySelectorAll("[data-example]")) {
+      panel.hidden = panel.dataset.example !== button.dataset.profile;
+    }
+  };
+}
