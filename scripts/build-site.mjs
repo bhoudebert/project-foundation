@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { init, plan, upgrade } from "../skills/project-foundation/scripts/foundation.mjs";
 import { interview } from "../skills/project-foundation/scripts/lib/interview.mjs";
 import { stack } from "../site/src/stack.mjs";
-import { examples } from "../site/src/profiles.mjs";
+import { examples, personal, previewPolicies } from "../site/src/profiles.mjs";
 import { buildDocsSite } from "./build-docs-site.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -186,8 +186,6 @@ const controlsHtml = switches
         </div>`)
   .join("\n");
 
-const catalogue = Object.entries(JSON.parse(readFileSync(path.join(ROOT, "skills/project-foundation/assets/catalog.json"), "utf8")).skills);
-const categories = ["All", ...new Set(catalogue.map(([, skill]) => skill.category))];
 const replacements = {
   AGENT_FILES: ["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md"].map(file =>
     `<details><summary><code>${file}</code></summary><pre tabindex="0">${escapeHtml(readFileSync(path.join(repo, file), "utf8"))}</pre></details>`
@@ -195,10 +193,8 @@ const replacements = {
   STACK: stack(),
   PROFILES: examples(tmp, BASE),
   QUESTIONS: faq.map(({q,a}) => `<details><summary>${escapeHtml(q)}</summary><div>${a}</div></details>`).join(""),
-  FILTERS: categories.map((name,i) => `<button aria-pressed="${i===0}">${escapeHtml(name)}</button>`).join(""),
-  CARDS: catalogue.map(([id,skill]) => `<a class="card" data-category="${escapeHtml(skill.category)}" href="docs/skills.html#${id}">
-    <small>${escapeHtml(skill.category)} →</small><h3>${escapeHtml(id)}</h3><p>${escapeHtml(skill.description)}</p><code>${escapeHtml(skill.source)}</code></a>`).join(""),
-
+  PERSONAL: escapeHtml(JSON.stringify(personal, null, 2)),
+  SKILL_PREVIEW: previewPolicies(),
   SITE: config.site,
   REPO_URL: `https://github.com/${config.owner}/${config.repo}`,
   VERSION,

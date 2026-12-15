@@ -1054,10 +1054,13 @@ describe("the site", () => {
     assert.match(html, /<h1>One standard\.[\s\S]*Every AI agent\./);
     assert.match(html, /Bring your own stack\./);
     assert.doesNotMatch(html, /Which stacks\?|sample Node\.js project/);
+    assert.match(html, /id="policy"/);
+    assert.match(html, /Orbit is a fictional company/);
+    assert.match(html, /href="docs\/cli.html#skills"/);
     const catalog = JSON.parse(readFileSync(path.join(SKILL, "assets/catalog.json"), "utf8")).skills;
     const skillsPage = readFileSync(path.join(site, "docs/skills.html"), "utf8");
     for (const id of Object.keys(catalog)) {
-      assert.ok(html.includes(`href="docs/skills.html#${id}"`));
+      assert.ok(!html.includes(`href="docs/skills.html#${id}"`), "keep individual skill listings in the reference");
       assert.ok(skillsPage.includes(`id="${id}"`));
     }
     assert.doesNotMatch(html, /line-of-ants|portrait-of-an-ant/);
