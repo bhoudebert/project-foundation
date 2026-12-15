@@ -63,9 +63,9 @@ const screens = {
 };
 
 const page = (lines) => `<!doctype html><meta charset="utf-8"><style>
-  html,body{margin:0;background:#0b0c0e}
-  pre{margin:0;padding:28px 32px;width:max-content;max-width:1180px;color:#eef0f3;font:15px/1.65 ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,"DejaVu Sans Mono",monospace;white-space:pre-wrap}
-  .dim{color:#8e95a3}.answer{color:#8f97ff}.ok{color:#8f97ff}
+  html,body{margin:0;background:#1b1c19}
+  pre{margin:0;padding:28px 32px;width:max-content;max-width:1180px;color:#efefe9;font:15px/1.65 ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,"DejaVu Sans Mono",monospace;white-space:pre-wrap}
+  .dim{color:#bdbeb5}.answer{color:#ff885d}.ok{color:#ff885d}
 </style><pre>${lines.join("\n")}</pre>`;
 
 // ------------------------------------------------------------------------------------------------ the social preview

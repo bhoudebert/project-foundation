@@ -7,7 +7,7 @@
 
 <h1 align="center">project-foundation</h1>
 
-<p align="center"><strong>One foundation. Every AI agent.</strong><br>
+<p align="center"><strong>One standard. Every AI agent.</strong><br>
 Claude, Codex, Gemini and Copilot follow it. Git and CI hold them to it.</p>
 
 <p align="center">
