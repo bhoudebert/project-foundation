@@ -28,10 +28,24 @@ function validateFields(fields, label) {
   }
 }
 
-export function checkPolicies(data, root) {
+export function disclosureNotes(preset) {
+  if (!preset) return [];
+  return [
+    path.isAbsolute(preset.source ?? "")
+      ? "Disclosure: local preset source may expose a personal directory."
+      : "Disclosure: preset source may identify a private repository.",
+    "Review preset name, effective content, Markdown bases, local edits, proposals and Git history before publishing.",
+  ];
+}
+
+export function checkPolicies(data, root, components) {
   const result = { required: [], recommended: [] };
   for (const level of Object.keys(result)) {
     for (const [key, expected] of Object.entries(data?.policies?.[level] ?? {})) {
+      if (level === "recommended" && key === "codeql" && expected && !components.some(c => c.codeql_language)) {
+        result.recommended.push("CodeQL not applicable: no supported component.");
+        continue;
+      }
       if (root[key] !== expected) result[level].push(
         level + " " + key + " = " + JSON.stringify(expected) + ", got " + JSON.stringify(root[key]),
       );
@@ -41,7 +55,10 @@ export function checkPolicies(data, root) {
 }
 
 function effective(data, profile) {
-  const { profiles = {}, ...base } = data;
+  const { profiles = {}, profile_required, ...base } = data;
+  if (profile === undefined && profile_required) {
+    fail("Profile required. Use preset switch <source> for existing projects or select --preset-profile from: " + Object.keys(profiles).join(", "));
+  }
   if (profile === undefined) return base;
   if (!Object.hasOwn(profiles, profile)) fail("Unknown preset profile: " + profile + ". Available: " + Object.keys(profiles).join(", "));
   const layer = profiles[profile];
@@ -76,7 +93,7 @@ export function validate(data) {
   if (!object(data) || typeof data.name !== "string" || !identifier.test(data.name) ||
       typeof data.version !== "string" || !version.test(data.version)) fail("Expected a preset name and version X.Y.Z");
   for (const key of Object.keys(data)) {
-    if (!["name", "version", "defaults", "instructions", "templates", "catalog", "skills", "policies", "profiles"].includes(key)) fail("Unknown preset key: " + key);
+    if (!["name", "version", "defaults", "instructions", "templates", "catalog", "skills", "policies", "profiles", "profile_required"].includes(key)) fail("Unknown preset key: " + key);
   }
   if (!object(data.defaults) || !object(data.templates ?? {}) || typeof (data.instructions ?? "") !== "string") fail("Invalid preset fields");
   validateFields(data.defaults, "default");
@@ -92,6 +109,8 @@ export function validate(data) {
   for (const [dest, text] of Object.entries(data.templates ?? {})) {
     if (!pages.includes(dest) || typeof text !== "string" || !text.trim()) fail("Invalid preset template: " + dest);
   }
+  if (Object.hasOwn(data, "profile_required") && typeof data.profile_required !== "boolean") fail("Expected boolean profile_required");
+  if (data.profile_required && !Object.keys(data.profiles ?? {}).length) fail("profile_required needs named profiles");
   resolveCatalog(data);
   if (Object.hasOwn(data, "profiles")) {
     if (!object(data.profiles)) fail("Expected profiles object");
@@ -253,7 +272,7 @@ export async function manage(args, values, out, readProject, plan, asker) {
     const preview = plan({ ...data.defaults, ...config }, null, { data });
     files = preview.files;
     if (action === "preview") {
-      const checks = checkPolicies(data, preview.root);
+      const checks = checkPolicies(data, preview.root, preview.components);
       for (const line of [...checks.required, ...checks.recommended]) out(line);
     }
   } catch (error) {

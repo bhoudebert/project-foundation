@@ -317,3 +317,113 @@ test("profile preview replaces selected pages and base init omits all profiles",
   assert.match(read("SUPPORT.md"), /Shared help/);
   assert.doesNotMatch(read(PROVENANCE), /Browser help/);
 });
+
+test("major refresh needs exact approval and cannot silently move an existing project to the base", async t => {
+  const { publish, run, start, read } = setup(t);
+  publish("1.2.0");
+  await start("--apply");
+  const before = read(PROVENANCE);
+  publish("2.0.0", { profiles: { internal: {} } });
+  const args = ["upgrade", "--preset-only"];
+  assert.match((await run(...args)).lines.join(" "), /Major preset change.*--accept-major 2.0.0/);
+  await assert.rejects(run(...args, "--apply"), /Major preset change/);
+  await assert.rejects(run(...args, "--apply", "--accept-major", "2.0.1"), /match/);
+  assert.equal(read(PROVENANCE), before);
+  await run(...args, "--accept-major", "2.0.0", "--apply");
+  assert.equal(JSON.parse(read(PROVENANCE)).preset.data.version, "2.0.0");
+});
+
+test("required profiles protect 1.x migration and pending internal proposals block public switch", async t => {
+  const { publish, run, read, write, preset, config, file, report } = setup(t);
+  const page = "docs/README.md";
+  publish("1.2.0", { templates: { [page]: "Original" } });
+  await run("init", "--preset", preset, "--config", config);
+  write(page, "Local edits");
+  const before = read(PROVENANCE);
+  publish("2.0.0", { profile_required: true, profiles: {
+    internal: { templates: { [page]: "Internal text" }, skills: { recommended: ["ponytail"] } },
+    opensource: { templates: { [page]: "Public text" } },
+  } });
+  await assert.rejects(run("upgrade", "--preset-only", "--apply"), /Profile required.*internal.*opensource/);
+  await assert.rejects(run("preset", "switch", preset, "--apply"), /Profile required/);
+  const change = ["preset", "switch", preset, "--preset-profile"];
+  await assert.rejects(run(...change, "internal", "--apply"), /Major preset/);
+  assert.equal(read(PROVENANCE), before);
+  await run(...change, "internal", "--apply", "--accept-major", "2.0.0");
+  const proposal = page + ".upstream";
+  assert.match(read(proposal), /Internal text/);
+  const internal = read(PROVENANCE);
+  await assert.rejects(run(...change, "opensource", "--apply"), /Resolve docs.*upstream/);
+  assert.equal(read(PROVENANCE), internal);
+  assert.equal(read(page), "Local edits");
+  assert.match(read(proposal), /Internal text/);
+  rmSync(file(proposal));
+  mkdirSync(file(".agents/skills/ponytail"), { recursive: true });
+  write(".agents/skills/ponytail/SKILL.md", "Project copy");
+  const catalog = JSON.parse(readFileSync(new URL("../skills/project-foundation/assets/catalog.json", import.meta.url)));
+  const { source, ref } = catalog.skills.ponytail;
+  const lock = JSON.stringify({ skills: { ponytail: { source, commit: ref } } });
+  write("skills-lock.json", lock);
+  const result = await run(...change, "opensource", "--apply");
+  assert.match(result.lines.join(" "), /Review optional skill ponytail/);
+  assert.match(read(proposal), /Public text/);
+  assert.equal(read(page), "Local edits");
+  assert.doesNotMatch(read(PROVENANCE), /Internal text/);
+  write(page, read(proposal));
+  rmSync(file(proposal));
+  await run("upgrade", "--apply");
+  const after = read(PROVENANCE);
+  await run(...change, "opensource", "--apply");
+  assert.equal(read(PROVENANCE), after);
+  const audit = await report("audit");
+  assert.equal(audit.presetProfile, "opensource");
+  assert.ok(audit.notes.some(n => n.includes("personal directory")));
+  assert.ok(audit.notes.some(n => n.includes("Review optional skill ponytail")));
+  assert.equal(read("skills-lock.json"), lock);
+  assert.equal(read(".agents/skills/ponytail/SKILL.md"), "Project copy");
+  const check = await run("skills", "check");
+  assert.equal(check.code, 0, check.lines.join(" "));
+  assert.match(check.lines.join(" "), /Review optional skill ponytail/);
+});
+
+test("validate required profiles and distinguish unsupported CodeQL from disabled CodeQL", async t => {
+  const { publish, start, preset, report, config, run } = setup(t);
+  for (const profile_required of [true, "yes"]) {
+    publish("1.2.0", { profile_required });
+    await assert.rejects(start(), /profile_required/);
+  }
+  publish("1.2.0", { profile_required: true, profiles: { public: {
+    defaults: { codeql: true }, policies: { recommended: { codeql: true } },
+  } } });
+  await main(["preset", "validate", "--target", preset], () => {});
+  await assert.rejects(run("init", "--config", config, "--preset", preset), /Profile required/);
+  const args = ["audit", "--preset", preset, "--preset-profile", "public", "--config", config];
+  const unsupported = await report(...args);
+  assert.equal(unsupported.effectiveCodeql, false);
+  assert.match(unsupported.notes.join(" "), /CodeQL not applicable/);
+  assert.doesNotMatch(unsupported.notes.join(" "), /recommended codeql/);
+  const node = { ...JSON.parse(readFileSync(config)), profile: "node", codeql: false };
+  writeFileSync(config, JSON.stringify(node));
+  assert.match((await report(...args)).notes.join(" "), /recommended codeql/);
+  writeFileSync(config, JSON.stringify({ ...node, codeql: true }));
+  assert.equal((await report(...args)).effectiveCodeql, true);
+});
+
+test("switch keeps local text but drops old private merge bases and warns about GitHub metadata offline", async t => {
+  const { preset, config, publish, run, read, write, report } = setup(t);
+  publish("1.0.0", { profiles: {
+    staff: { templates: { "SECURITY.md": "Private marker" } },
+    public: { templates: { "SECURITY.md": "Report privately" } },
+  } });
+  await run("init", "--preset", preset, "--preset-profile", "staff", "--config", config);
+  write("SECURITY.md", "Local private copy");
+  await run("preset", "switch", preset, "--preset-profile", "public", "--apply");
+  assert.equal(read("SECURITY.md"), "Local private copy");
+  assert.doesNotMatch(read(PROVENANCE), /Private marker/);
+  const saved = JSON.parse(read(PROVENANCE));
+  saved.preset.source = "github:private/team";
+  write(PROVENANCE, JSON.stringify(saved));
+  const audit = await report("audit");
+  assert.ok(audit.notes.some(n => n.includes("private repository")));
+  assert.ok(audit.violations.some(n => n.includes("Pending merge SECURITY.md")));
+});
