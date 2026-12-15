@@ -22,6 +22,7 @@ Why the system is shaped the way it is. New records use
 | [0015](0015-preset-profiles.md) | Select one named profile within a preset | proposed |
 | [0016](0016-safe-migrations.md) | Review preset migrations before writing | proposed |
 | [0017](0017-release-please.md) | Ship the CLI and skill together | proposed |
+| [0018](0018-preset-defaults.md) | Separate project installation from tracking and licensing | proposed |
 
 <!-- docs-nav:start -->
 ---
