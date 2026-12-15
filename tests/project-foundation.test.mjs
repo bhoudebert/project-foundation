@@ -1112,7 +1112,7 @@ describe("the documentation", () => {
       assert.doesNotMatch(html, /href="(?!https?:)[^"]*\.md(#[^"]*)?"/, `${path.relative(site, file)} still links to a .md file`);
       assert.doesNotMatch(html, /docs-nav:start/, "the Markdown navigation block is not shown on the site");
       for (const [, target] of html.matchAll(/(?:href|src)="([^"#:][^"]*)"/g)) {
-        const clean = target.split("#")[0];
+        const clean = target.split(/[?#]/)[0];
         if (!clean || /^(https?|mailto)/.test(clean)) continue;
         assert.ok(existsSync(path.join(path.dirname(file), clean)), `${path.relative(site, file)} links to ${target}, which does not exist`);
       }
