@@ -11,7 +11,9 @@ installing anything: `npx github:bhoudebert/project-foundation <command>`. From 
 
 Use `--preset-profile NAME` with `preset preview`, `preset switch SOURCE` or an explicit
 `--preset SOURCE` on init, adopt, pre-adoption audit, skills check or skills doctor.
-Omitting the flag on initial selection uses the base. Refresh retains the recorded name
+Omitting the flag on initial selection uses the base unless `profile_required` is true.
+This optional top-level boolean requires at least one named profile when true.
+Validation and release still operate on the whole preset. Refresh retains the recorded name
 and fails if it disappears. Audit JSON exposes `presetProfile`. The language answer `profile` stays independent.
 
 In `foundation.json`, `profiles` maps names to one-level objects. Names start with an ASCII letter or digit
@@ -20,6 +22,20 @@ Profile defaults and templates override base entries by key. Project answers sti
 Instructions append. Skill lists combine by policy. Answer rules may add constraints but cannot
 contradict inherited rules. Define the catalogue at the base. Validation checks every profile.
 See [a working example](guides/presets.md#choose-a-preset-profile).
+
+## Preset migration safeguards
+
+An upgrade or switch across major versions of the same named preset requires
+`--accept-major X.Y.Z` with `--apply`. The value must match the exact target version.
+Preview first without either flag. A change to the recorded snapshot is blocked while
+a managed file has an adjacent `.upstream` proposal. See [migration steps](guides/presets.md#migrate-a-project-across-major-versions).
+
+Audit JSON reports `effectiveCodeql` separately from the requested value. An unsupported
+stack makes a positive recommendation inapplicable. Required rules remain binding.
+Audit and skill checks advise reviewing optional or excluded skills with local files
+or lock entries, including unrelated optional installations. These notices do not fail checks.
+Forbidden skills and changed sources still fail. Disclosure notes identify local source paths
+and potentially private GitHub names without looking up repository visibility.
 
 ## Preset answer policies
 

@@ -31,6 +31,10 @@ and [ADR 0011](adr/0011-inspection-evidence.md).
 
 ## Preset resolution
 
+[ADR 0016](adr/0016-safe-migrations.md) adds migration checks before the upgrade write loop.
+A source or profile switch rebuilds Markdown bases from verified target content.
+Stored answers preserve intent while audit reports effective CodeQL availability.
+
 [ADR 0015](adr/0015-preset-profiles.md) records the selected preset profile alongside
 the effective data so offline consumers use the same rules as initialization.
 
