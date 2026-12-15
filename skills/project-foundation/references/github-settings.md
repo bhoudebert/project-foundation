@@ -50,11 +50,11 @@ With `spec_driven`: the `no-spec` label, set by a person to say a change has no 
 gh label create no-spec --description "No behaviour change: no spec update needed" --color d4c5f9 -R OWNER/REPO
 ```
 
-## 4. Secrets
+## 4. Release permissions
 
-`RELEASE_PLEASE_TOKEN`: a personal access token (or GitHub App token) with `contents` and `pull-requests` write. Without it,
-release pull requests are opened with the workflow's own token, which does not start other workflows, so the required checks
-never run on them and an administrator has to merge. Never paste a token into a chat or a file in the repository.
+Under **Settings → Actions → General → Workflow permissions**, allow GitHub Actions to create pull requests.
+The built-in token is the default. Check the first release PR for required checks and any pending run approvals.
+Generated workflows also honor an existing `RELEASE_PLEASE_TOKEN` override if your organization needs it.
 
 ## 0. What the plan allows
 

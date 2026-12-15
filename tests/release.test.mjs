@@ -35,3 +35,9 @@ test("one release updates the standalone VERSION file and only root npm versions
     ["json", "package-lock.json", "$.packages[''].version"],
   ]);
 });
+
+test("Foundation uses the built-in workflow token and supports a manual retry", () => {
+  const workflow = read(".github/workflows/release.yml");
+  assert.doesNotMatch(workflow, /RELEASE_PLEASE_TOKEN|\btoken:/);
+  assert.match(workflow, /workflow_dispatch:/);
+});

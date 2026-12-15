@@ -91,7 +91,7 @@ Commit `.project-foundation.json`: it is what lets `upgrade` tell a change in th
 
 - Branch protection on the default branch, with `Quality gate` and `conventional-title` as required checks.
 - Squash merging only, with the pull request title as the commit title.
-- The `RELEASE_PLEASE_TOKEN` secret, if you use release-please (so the required checks run on the release pull request).
+- Permission for GitHub Actions to create release pull requests if you use release-please.
 - Code scanning: use the generated `codeql.yml`, and do not also enable "default setup".
 
 Some of this depends on your plan: on a private repository, branch protection needs a paid plan and CodeQL needs GitHub Code Security.

@@ -55,9 +55,10 @@ gh api -X PATCH repos/OWNER/REPO -f allow_squash_merge=true -f allow_merge_commi
 ## 4. Labels and secrets
 
 - With spec-driven: `gh label create no-spec --description "No behaviour change: no spec update needed" --color d4c5f9`
-- With release-please: a secret `RELEASE_PLEASE_TOKEN` (a personal access token or GitHub App token with `contents` and
-  `pull-requests` write). Without it the release pull request is opened by the workflow's own token, which starts no other workflow, so
-  the required checks never run on it. Never paste a token into a chat or a file in the repository.
+
+With release-please, check the repository permissions. Under **Settings → Actions → General → Workflow permissions**, allow GitHub Actions to create pull requests.
+The built-in token is the default. Check the first release PR for required checks and any pending run approvals.
+Generated workflows also honor an existing `RELEASE_PLEASE_TOKEN` override if your organization needs it.
 
 ## 5. Security features
 
