@@ -285,8 +285,9 @@ function migrationNotes(target, previous, preset, apply, acceptMajor) {
   const changed = preset && !isDeepStrictEqual(prior, preset);
   const major = changed && prior?.data.name === preset.data.name &&
     prior.data.version.split(".")[0] !== preset.data.version.split(".")[0];
-  if (acceptMajor !== undefined && (!major || acceptMajor !== preset.data.version)) {
-    throw new UserError("--accept-major must match the new major release exactly");
+  const replay = preset && !changed;
+  if (acceptMajor !== undefined && ((!major && !replay) || acceptMajor !== preset.data.version)) {
+    throw new UserError("--accept-major must match the major target or unchanged snapshot exactly");
   }
   if (!changed) return [];
   const notes = [];
