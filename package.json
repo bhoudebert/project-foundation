@@ -1,6 +1,6 @@
 {
   "name": "project-foundation",
-  "version": "0.1.0",
+  "version": "0.12.1",
   "private": true,
   "type": "module",
   "description": "Agent skills: project-foundation bootstraps a repository with one AGENTS.md for every coding agent, hooks, CI and releases",

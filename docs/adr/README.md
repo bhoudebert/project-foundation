@@ -21,6 +21,7 @@ Why the system is shaped the way it is. New records use
 | [0014](0014-answer-policies.md) | Check effective answers against preset policies | proposed |
 | [0015](0015-preset-profiles.md) | Select one named profile within a preset | proposed |
 | [0016](0016-safe-migrations.md) | Review preset migrations before writing | proposed |
+| [0017](0017-release-please.md) | Ship the CLI and skill together | proposed |
 
 <!-- docs-nav:start -->
 ---

@@ -20,6 +20,11 @@ Only add `--apply` for requested installations. Show changed sources and get exp
 before passing `--accept-source`. Review the lock and installed files. Never silently install
 recommendations during init or upgrade.
 
+Before init or upgrade, run `version --check-remote` when online. Report any mismatch or unknown
+revision. Offline, use `version --json` and disclose that freshness is unverified. Never silently
+switch channels or replace an installation. Stable is the default for new installs and updates.
+Use `--channel main` only when requested, including on both preview and apply.
+
 When a project copy is requested but missing, preview `skills add project-foundation`.
 For an update, preview `skills update project-foundation`, then use `--apply` only when requested.
 Preview major changes before asking for approval of the exact target and audience.
@@ -226,7 +231,7 @@ Parse the workflows if you can (`actionlint`, or any YAML parser), and run the s
 
 You cannot and should not change GitHub settings without being asked. List them for the user, with the commands, from
 `references/github-settings.md`: branch protection with the required check names (`Quality gate`, `conventional-title`,
-and the spec checks when enabled), squash-merge only, the `no-spec` label, the `RELEASE_PLEASE_TOKEN` secret, Dependabot and
+and the spec checks when enabled), squash-merge only, the `no-spec` label, permission for Actions to create release PRs, Dependabot and
 code scanning (do not enable CodeQL "default setup" beside the generated workflow).
 
 ### 8. Later: keeping a repository up to date

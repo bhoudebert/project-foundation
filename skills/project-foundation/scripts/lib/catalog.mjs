@@ -1,4 +1,5 @@
 // Inventory and policy resolve offline. Only an explicit add/sync --apply reaches the provider.
+import { remoteRevision } from "./releases.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
@@ -163,11 +164,8 @@ function install(target, args) {
   if (result.status !== 0) fail("skills provider failed. Review the project and lockfile before retrying.");
 }
 
-function foundationRevision() {
-  const result = spawnSync("git", ["ls-remote", "--exit-code", "https://github.com/bhoudebert/project-foundation.git", "refs/heads/main"],
-    { encoding: "utf8", timeout: 30000, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
-  if (result.status !== 0) fail("Cannot resolve project-foundation main. Check Git and network access.");
-  return result.stdout.split("\t")[0];
+function foundationRevision(channel) {
+  return remoteRevision(channel).sha;
 }
 
 export function skillsCommand(target, preset, [action = "catalog", ...names], options, out, run = install, resolve = foundationRevision) {
@@ -219,11 +217,15 @@ export function skillsCommand(target, preset, [action = "catalog", ...names], op
       if (item.state !== "installed" || !clean(item.dir, item.lock)) {
         fail("Update requires a clean, locked project copy from the official source. Review skills doctor first.");
       }
-      revision = resolve();
+    }
+    if (update || (item.id === "project-foundation" && item.state === "missing" && (options.channel || !item.lock?.commit))) {
+      const channel = options.channel ?? "stable";
+      revision = resolve(channel);
       if (!/^[0-9a-f]{40}$/.test(revision)) fail("Invalid Foundation revision");
-      out("Foundation " + (item.lock.commit ?? "unknown") + " -> " + revision);
+      out("Foundation " + channel + " " + (item.lock?.commit ?? "unknown") + " -> " + revision);
     }
     if (item.state === "installed" && (!update || revision === item.lock.commit)) {
+      if (!update && options.channel) out("Already installed. Use skills update project-foundation to change revision.");
       if (link) jobs.push({ item, link });
       continue;
     }

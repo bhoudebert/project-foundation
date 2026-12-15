@@ -109,6 +109,10 @@ once, it stages only its own files, opens the pull request and never merges. [Ho
 
 ## Kept up to date, without losing your edits
 
+The CLI, skill and website share a [release version](docs/EVOLVING.md#6-release).
+The default branch may include changes since the latest tag. Use a commit SHA to
+identify an exact build. Presets have their own versions.
+
 `init` records its answers and a fingerprint of every file it wrote. `upgrade` later compares that record, your files and the new
 templates: files you did not touch are updated, files you edited are never overwritten, and when both changed the new version lands
 next to yours as `<file>.upstream`.

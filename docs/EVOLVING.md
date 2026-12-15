@@ -40,6 +40,44 @@ Conventional Commits, one concern per commit, in the order of this path (`docs(a
 `docs`). The pull request title is a Conventional Commit too: it becomes the commit on `main`. The template's checklist
 mirrors this document. The maintainer reviews and merges.
 
+## 6. Release
+
+On a push to main, Release Please reads the squash commits since the last release.
+A feature increments the minor version. A fix or performance improvement increments
+the patch. Breaking changes increment the minor before 1.0.0 and the major afterwards.
+A documentation-only change does not start a release.
+
+1. Review the proposed version, changelog, skill VERSION, manifest and npm metadata in the release PR.
+2. Wait for the required checks and squash-merge with the proposed release title.
+3. Check the Release workflow on main and the [GitHub releases](https://github.com/bhoudebert/project-foundation/releases)
+   for the matching `vX.Y.Z` tag and release notes. The package stays private on npm.
+
+The baseline is the last manual version, 0.12.1. The bootstrap SHA limits the first changelog
+to subsequent commits. The initial comparison link expects a historical `v0.12.1` tag at
+`ec915fc6648a4670b0ee34116d1bc8844ec2075b`. Verify that tag before relying on the link.
+
+### Repository setup
+
+Under **Settings → Actions → General → Workflow permissions**, allow GitHub Actions to create pull requests.
+The built-in token is the default. Check the first release PR for required checks and any pending run approvals.
+
+### Recover a stalled release
+
+1. Check the run logs, the release PR, tags and GitHub releases. Fix permissions or transient failures
+   and rerun **Release** on main from Actions. If publication succeeded, stop.
+2. If automation remains unavailable and publication is urgent, pause the Release workflow and wait
+   for active runs to finish. Reuse an existing release PR or its merged commit where possible.
+   Otherwise open a reviewed `chore(release): release X.Y.Z` PR. Update `skills/project-foundation/VERSION`,
+   the `.` entry in `.release-please-manifest.json`, the root versions in `package.json` and
+   `package-lock.json`, the lockfile's `packages[""].version` and the top entry in `CHANGELOG.md`.
+   Run `npm test` and merge after required checks pass.
+3. Verify the exact merge SHA. If the tag exists, confirm it resolves to that commit and never move it.
+   For a missing tag only, run `git tag -a vX.Y.Z <merge-sha> -m "vX.Y.Z"` and
+   `git push origin refs/tags/vX.Y.Z`. For a missing release only, copy that version's notes
+   into a temporary file and run `gh release create vX.Y.Z --verify-tag --notes-file <file>`.
+4. On a manually finalized bot PR, replace `autorelease: pending` with `autorelease: tagged`.
+   Re-enable Release and verify its next run recognizes the published version.
+
 <!-- docs-nav:start -->
 ---
 **Documentation:** [Start here](./start-here.md) · [Guides](./guides/new-project.md) · [Concepts](./concepts.md) · [Reference](./cli.md) · [Glossary](./glossary.md) · [All pages](./README.md)

@@ -73,6 +73,7 @@ skills/project-foundation/
   scripts/lib/render.mjs   the template engine
   scripts/lib/answers.mjs  answers to variables, and the blocks of text built from the components (derive)
   scripts/lib/interview.mjs  detection and the questions
+  scripts/lib/releases.mjs  stable tag and main revision selection for the Foundation skill
   scripts/lib/badges.mjs   README badges
   assets/profiles.json     the stacks: commands, tool names, ecosystems, release types
   assets/manifest.json     which template becomes which file, in which module, under which condition
@@ -143,7 +144,13 @@ After editing a page, run `npm run docs`.
 1. Edit the template, and `profiles.json` or `manifest.json` if the set of files or commands changes.
 2. Run `npm test`.
 3. If a rule changes, change it in every place that states it, in one commit.
-4. Bump `skills/project-foundation/VERSION`.
+4. Choose the PR title for the intended version change. [Release Please](EVOLVING.md#6-release) handles the bump.
+
+The root release manifest tracks the released version. The simple strategy writes
+`skills/project-foundation/VERSION`, shared by the standalone CLI and site build.
+Explicit JSON paths update the root npm package and lockfile, leaving dependencies unchanged.
+The version in `.project-foundation.json` records the generator used on this repository.
+It remains historical. See [ADR 0017](adr/0017-release-please.md).
 
 ## Key decisions
 

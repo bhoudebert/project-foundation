@@ -1,6 +1,6 @@
 # Changelog
 
-Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
+Release Please maintains this changelog and `skills/project-foundation/VERSION` together.
 
 ## 0.12.1
 

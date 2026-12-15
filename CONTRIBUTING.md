@@ -96,9 +96,9 @@ Conventional Commits, enforced by the commit-msg hook and in CI:
 | `fix`      | Wrong behaviour corrected                        | patch version                  |
 | `perf`     | Same behaviour, faster or cheaper                | patch version                  |
 | `refactor` | Code change with no behaviour change             | none                           |
-| `docs`     | README, docs, decision records, comments         | none (listed in the changelog) |
+| `docs`     | README, docs, decision records, comments         | none                           |
 | `test`     | Tests only                                       | none                           |
-| `build`    | Dependencies, tooling, build scripts             | none (listed in the changelog) |
+| `build`    | Dependencies, tooling, build scripts             | none                           |
 | `ci`       | CI workflows, Dependabot, release automation     | none                           |
 | `chore`    | Housekeeping that fits nowhere else              | none                           |
 | `style`    | Formatting, no logic change                      | none                           |
@@ -150,7 +150,8 @@ Keep in step with `AGENTS.md`:
 - **Never overwrite, never guess.** An unknown variable is an error, not an empty string. A file that exists is skipped.
 - **Say the same thing everywhere.** A rule that appears in `AGENTS.md`, `CONTRIBUTING.md`, the Copilot digest and a hook is changed in
   all of them, in one commit.
-- **Bump `skills/project-foundation/VERSION`** when a template or the engine changes: it is the version `status` reports.
+- **Use a matching PR title.** Release Please updates the skill, package versions and changelog in a separate
+  [release PR](docs/EVOLVING.md#6-release). Breaking changes increment the minor version before 1.0.0, then the major version.
 - **The site is built from the real tool.** Nothing on it that looks like output is typed by hand (`scripts/build-site.mjs`).
 - **The documentation is one connected guide.** After editing a page, run `npm run docs`: it rewrites the navigation blocks and the list of
   generated files, and `npm test` fails on a broken link, anchor or image.

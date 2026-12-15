@@ -166,14 +166,14 @@ test("explicit Foundation bootstrap uses the project installer and can link Clau
   let downloads = 0;
   const add = apply => skillsCommand(root, undefined, ["add", "project-foundation"], { apply, agent: "claude-code" }, out, (dir, args) => {
     downloads++;
-    assert.equal(args[3], "bhoudebert/project-foundation");
+    assert.equal(args[3], "bhoudebert/project-foundation@" + "a".repeat(40));
     assert.ok(!args.includes("--global"));
     mkdirSync(path.join(dir, ".agents/skills/project-foundation"), { recursive: true });
     writeFileSync(path.join(dir, ".agents/skills/project-foundation/SKILL.md"), "# hi\n");
     save(path.join(dir, "skills-lock.json"), { version: 2, skills: { "project-foundation": {
-      sourceType: "github", source: args[3], computedHash: "93c36952d8843b33e68ae970ebabcc03e1687c9bb0dd1ecaf357060318952f55",
+      sourceType: "github", source: "bhoudebert/project-foundation", commit: "a".repeat(40), computedHash: "93c36952d8843b33e68ae970ebabcc03e1687c9bb0dd1ecaf357060318952f55",
     } } });
-  });
+  }, channel => { assert.equal(channel, "stable"); return "a".repeat(40); });
   assert.equal(add(false), 0);
   assert.equal(downloads, 0);
   assert.equal(add(true), 0);
@@ -200,12 +200,13 @@ test("doctor and isolated Foundation update respect pins, local edits and repeat
   skillsCommand(root, undefined, ["doctor"], {}, out);
   assert.ok(logs.some(line => line.startsWith(id) && line.includes("installed")));
   let downloads = 0;
-  const update = (apply, received = revision) => skillsCommand(root, undefined, ["update", id], { apply }, out, (dir, args) => {
+  const update = (apply, received = revision, channel) => skillsCommand(root, undefined, ["update", id], { apply, channel }, out, (dir, args) => {
     assert.notEqual(root, dir);
     assert.equal(args[3], "bhoudebert/project-foundation@" + revision);
     downloads++;
     seed(dir, received);
-  }, () => revision);
+  }, selected => { assert.equal(selected, channel ?? "stable"); return revision; });
+  assert.equal(update(false, revision, "main"), 0);
   assert.equal(update(false), 0);
   assert.equal(downloads, 0);
   assert.throws(() => update(true, old), /Unexpected skill/);
