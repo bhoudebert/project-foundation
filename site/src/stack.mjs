@@ -1,171 +1,84 @@
-// Orthographic projection. Each tile is drawn back to front with separate glass edges.
-const range = (n) => Array.from({ length: n }, (_, i) => i);
-const point = (x, y, z = 0) => [320 + (x - y) * 25, 318 + (x + y) * 12 - z];
-const line = (points, color, width = 1, extra = "") =>
-  `<polyline points="${points.map((p) => point(...p).join(",")).join(" ")}" fill="none" stroke="${color}" stroke-width="${width}" ${extra}/>`;
-const dot = (p, r = 2) => `<circle cx="${point(...p)[0]}" cy="${point(...p)[1]}" r="${r}" fill="#bffaff"/>`;
-const face = (points, fill, stroke) =>
-  `<polygon points="${points.map((p) => point(...p).join(",")).join(" ")}" fill="${fill}" stroke="${stroke}" stroke-linejoin="round"/>`;
-function slab(x, y, size, z, depth, top, edge) {
-  const a = x + size,
-    b = y + size,
-    base = z - depth;
-  return (
-    face(
-      [
-        [x, b, z],
-        [a, b, z],
-        [a, b, base],
-        [x, b, base],
-      ],
-      "url(#left)",
-      edge,
-    ) +
-    face(
-      [
-        [a, y, z],
-        [a, b, z],
-        [a, b, base],
-        [a, y, base],
-      ],
-      "url(#right)",
-      edge,
-    ) +
-    face(
-      [
-        [x, y, z],
-        [a, y, z],
-        [a, b, z],
-        [x, b, z],
-      ],
-      top,
-      edge,
-    )
-  );
+// Orthographic assembly drawing. All three plates share a 320-unit machining pattern.
+const repeat = (n, draw) => Array.from({ length: n }, (_, i) => draw(i)).join("");
+const paints = {
+  steel: ["#eeeDE9", "#fff", "#d7d6d1", "#faf9f6"],
+  silver: ["#999994", "#e6e5df", "#aeadab", "#858581", "#d6d5d0"],
+  ember: ["#ff4510", "#ff7b32", "#ff5112", "#ff4705"],
+  rust: ["#b02a06", "#fc4400", "#ff6115", "#ba3000", "#f9540c"],
+  coal: ["#30312f", "#494a47", "#212220"],
+  black: ["#0b0b0a", "#30312e", "#181916", "#070806", "#242521"],
+};
+const corners = [
+  [20, 20],
+  [300, 20],
+  [20, 300],
+  [300, 300],
+];
+const outline = 'width="320" height="320" rx="14"';
+function plate(index, y, top, edge, depth) {
+  const dark = index === 3;
+  const ink = dark ? "#e5e4d9" : "#1d1e1a";
+  return `<g transform="translate(320 ${y})">
+    <g transform="scale(1 .5) rotate(45) translate(-160 -160)">
+      ${repeat(depth, (i) => `<rect ${outline} transform="translate(${(depth - i) * 1.414} ${(depth - i) * 1.414})" fill="url(#${edge})"/>`)}
+      <rect ${outline} fill="url(#${top})" stroke="${dark ? "#60615c" : "#fff7e6"}" stroke-width="1.5"/>
+      <rect x="7" y="7" width="306" height="306" rx="9" stroke="${ink}" stroke-opacity=".35" fill="none"/>
+      ${
+        index === 1
+          ? `<g stroke="#777" stroke-width=".6" fill="none">
+        <path d="M37 37H283V283H37Z" stroke-dasharray="2 4"/>
+        ${repeat(29, (i) => `<path d="M${48 + i * 8} 13v${i % 7 ? 5 : 12} M${48 + i * 8} 307v-${i % 7 ? 5 : 12}"/>`)}
+        <path d="M155 51h10m-5-5v10M155 269h10m-5-5v10M46 160h10m-5-5v10M264 160h10m-5-5v10"/>
+      </g>`
+          : `<rect x="38" y="38" width="244" height="244" rx="9" fill="#080705" opacity=".46" filter="url(#blur)"/>
+        ${repeat(5, (i) => `<rect x="${13 + i * 5}" y="${13 + i * 5}" width="${294 - i * 10}" height="${294 - i * 10}" rx="16" stroke="${ink}" opacity=".28" fill="none"/>`)}`
+      }
+      ${corners
+        .map(
+          ([x, y]) => `<g transform="translate(${x} ${y})">
+      <circle r="9" fill="#fff" opacity=".45"/><circle cy="-1" r="8" fill="#171815"/><circle cy="1" r="5" fill="#575854"/>
+      <path d="M-3 3L3 -2" stroke="#111" stroke-width="2"/></g>`,
+        )
+        .join("")}
+    </g>
+    <g transform="matrix(.707 .354 0 1 -226 0)" fill="${ink}">
+      <text x="23" y="${depth / 2 + 4}" font-family="monospace" font-size="12" font-weight="bold" letter-spacing="1.5">0${index} / ${["AGENTS", "SKILLS", "CHECKS"][index - 1]}</text>
+      ${repeat(18, (i) => `<rect x="${190 + i * 6}" y="7" width="2.8" height="${depth - 14}" fill="#10110e" stroke="#fff" stroke-opacity=".26"/>`)}
+    </g>
+    <g transform="matrix(.707 -.354 0 1 0 113)">
+      ${repeat(42, (i) => `<rect x="${19 + i * 5}" y="6" width="2" height="${depth - 12}" fill="#100c08" opacity=".75"/>`)}
+      ${repeat(3, (i) => `<circle cx="${255 + i * 18}" cy="${depth / 2}" r="4" fill="#0b0c09"/><circle cx="${255 + i * 18}" cy="${depth / 2}" r="2.8" fill="${index === 2 ? "#fff" : "#ff5316"}"/>`)}
+    </g>
+    ${index === 1 ? `<path d="M0 -43 78 -9 0 25 -78 -9ZM-78 7 -61 0 0 27 61 0 78 7 0 42ZM-78 24 -61 17 0 44 61 17 78 24 0 59Z" fill="#20211e" transform="translate(0 -8)"/>` : ""}
+  </g>`;
 }
 
 export function stack() {
-  let art = "";
-  for (let i = -15; i <= 15; i++) {
-    art +=
-      line(
-        [
-          [-16, i, -95],
-          [16, i, -95],
-        ],
-        "#4278cc38",
-      ) +
-      line(
-        [
-          [i, -16, -95],
-          [i, 16, -95],
-        ],
-        "#4278cc38",
-      );
-  }
-  for (const sign of [-1, 1])
-    for (const rotate of [true, false]) {
-      const project = (x, y) => (rotate ? [x * sign, y, -95] : [y, x * sign, -95]);
-      for (const i of [-3, -1, 1, 3]) {
-        const end = project(8 + i / 2, i + 1);
-        const points = [project(4, i), project(6, i), project(7, i + 1), end];
-        art += line(points, "#397bf9", 1.3) + dot(end) + line(points, "#adeaff", 2, 'class="signal"');
-      }
-    }
-  for (const x of [-4, 4])
-    for (const y of [-4, 4]) {
-      art +=
-        line(
-          [
-            [x, y, -90],
-            [x, y, 180],
-          ],
-          "#6587ca99",
-          1,
-          'stroke-dasharray="3 5"',
-        ) + dot([x, y, 180]);
-    }
-  art += slab(-4, -4, 8, -52, 40, "url(#dark)", "#4261a6");
-  for (const n of range(32)) {
-    const u = n / 4 - 4;
-    art +=
-      line(
-        [
-          [u, 4, -64],
-          [u, 4, -84],
-        ],
-        "#3866bb88",
-      ) +
-      line(
-        [
-          [4, u, -64],
-          [4, u, -84],
-        ],
-        "#4270bf66",
-      );
-  }
-  for (const z of [-49, 30, 110]) {
-    art += line(
-      [
-        [-4, 4, z],
-        [4, 4, z],
-        [4, -4, z],
-      ],
-      "#1f69ff",
-      14,
-      'filter="url(#blur)"',
-    );
-    art += line(
-      [
-        [-4, 4, z],
-        [4, 4, z],
-        [4, -4, z],
-      ],
-      "#92eeff",
-      2,
-    );
-  }
-  art += '<g class="middle">';
-  for (const i of range(4))
-    for (const j of range(4)) {
-      art += slab(i * 2 - 4, j * 2 - 4, 1.93, 34, 32, "url(#ice)", "#70cfff");
-    }
-  art += '</g><g class="cap">';
-  art += slab(-4, -4, 8, 134, 27, "url(#blue)", "#9ddcff");
-  for (let i = -3; i <= 3; i++) {
-    art +=
-      line(
-        [
-          [-4, i, 134],
-          [4, i, 134],
-        ],
-        "#b2eeff33",
-      ) +
-      line(
-        [
-          [i, -4, 134],
-          [i, 4, 134],
-        ],
-        "#b2eeff33",
-      );
-  }
-  for (const i of [-3, 3]) for (const j of [-3, 3]) art += dot([i, j, 134], 2.5);
-  art +=
-    '<g transform="translate(320 184) scale(1.7 1.1) translate(-32 -32)" fill="white"><path d="M32 2 63 18 32 34 1 18ZM1 32 10 27.5 32 39 54 27.5 63 32 32 48ZM1 46 10 41.5 32 53 54 41.5 63 46 32 62Z"/></g></g>';
-  return `<svg viewBox="0 0 640 600" role="img" aria-label="Three architectural layers of Foundation suspended above a circuit grid">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 570" role="img" aria-label="Exploded view of Foundation’s three layers. Agent instructions, project skills and automated checks.">
   <defs>
-    <filter id="blur" x="-60%" y="-100%" width="220%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
-    ${Object.entries({
-      left: ["#193d90", "#071538", "#386cca"],
-      right: ["#071027", "#193986", "#0a1637"],
-      blue: ["#183ebe", "#356aff", "#53cbff"],
-      ice: ["#2453e4", "#207dff", "#95fbff"],
-      dark: ["#1a3672", "#061332", "#375baf"],
-    })
+    ${Object.entries(paints)
       .map(
-        ([id, colors]) =>
-          `<linearGradient id="${id}" x2="1" y2="${["left", "right"].includes(id) ? 0 : 0.65}">${colors.map((c, i) => `<stop offset="${i / 2}" stop-color="${c}"/>`).join("")}</linearGradient>`,
+        ([id, colors]) => `<linearGradient id="${id}" x2="1" y2="${["silver", "rust", "black"].includes(id) ? 1 : 0}">
+      ${colors.map((c, i) => `<stop offset="${i / (colors.length - 1)}" stop-color="${c}"/>`).join("")}</linearGradient>`,
       )
       .join("")}
-  </defs>${art}</svg>`;
+    <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="17"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/></filter>
+    <pattern id="grid" width="64" height="32" patternUnits="userSpaceOnUse"><path d="M0 0 64 32M0 32 64 0" fill="none" stroke="#646456" stroke-opacity=".23" stroke-width=".65"/></pattern>
+    <radialGradient id="fade"><stop offset=".54" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <mask id="fading"><rect width="640" height="570" fill="url(#fade)"/></mask>
+  </defs>
+  <rect width="640" height="570" fill="url(#grid)" mask="url(#fading)"/>
+  <g stroke="#55574d" fill="none" stroke-width=".8" stroke-dasharray="4 5">
+    <path d="M94 95V454M546 95V454M320 10V540M24 205 371 32M24 315 371 142M24 425 371 252M616 205 269 32M616 315 269 142M616 425 269 252"/>
+  </g>
+  <path d="M320 300 555 418 320 536 85 418Z" filter="url(#blur)" opacity=".34"/>
+  ${plate(3, 365, "coal", "black", 44)}
+  ${plate(2, 255, "ember", "rust", 32)}
+  ${plate(1, 145, "steel", "silver", 32)}
+  <rect x="95" y="33" width="450" height="490" filter="url(#grain)" opacity=".12" style="mix-blend-mode:multiply" mask="url(#fading)"/>
+  <g fill="none" stroke="#74756d"><path d="M565 145h14m-7 0v110m-7 0h14m-7 0v110m-7 0h14"/>
+  ${[94, 546].map((x) => [95, 454].map((y) => `<path d="M${x - 5} ${y}h10m-5-5v10"/>`).join("")).join("")}</g>
+  <g fill="#696960" font-family="monospace" font-size="11"><text x="583" y="204">01</text><text x="583" y="314">02</text></g>
+  </svg>`;
 }

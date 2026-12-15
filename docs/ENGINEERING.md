@@ -118,7 +118,9 @@ the hooks and `quality.sh` in real git repositories.
 
 `node scripts/build-site.mjs` runs the engine and the generated hooks in a throwaway repository and puts what they print on the page:
 the file tree and counts behind each switch (computed for all 32 combinations), a refused commit, a refused message and a refused push. It fails when
-two numbers on the page disagree. `.github/workflows/pages.yml` builds and publishes it.
+two numbers on the page disagree. The agent examples come from those generated files.
+`site/src/profiles.mjs` resolves a sample local team preset twice and renders its effective policies, skills
+and file counts. Switching views in the browser never runs commands or contacts a provider. `.github/workflows/pages.yml` builds and publishes it.
 
 ## The documentation
 
