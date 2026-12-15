@@ -73,6 +73,7 @@ skills/project-foundation/
   scripts/lib/render.mjs   the template engine
   scripts/lib/answers.mjs  answers to variables, and the blocks of text built from the components (derive)
   scripts/lib/interview.mjs  detection and the questions
+  scripts/lib/releases.mjs  stable tag and main revision selection for the Foundation skill
   scripts/lib/badges.mjs   README badges
   assets/profiles.json     the stacks: commands, tool names, ecosystems, release types
   assets/manifest.json     which template becomes which file, in which module, under which condition

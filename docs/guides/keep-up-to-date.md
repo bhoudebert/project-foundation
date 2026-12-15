@@ -13,7 +13,13 @@ project-foundation status
 It says which version generated the repository, which version you have installed, and whether the templates changed in between (exit
 code 1 when they did).
 
-For a repository copy installed from the official GitHub source, use Foundation 0.7.3 or later.
+Before init or upgrade, run `project-foundation version --check-remote` from the installation
+you plan to use. It compares its source commit with the highest stable vX.Y.Z tag.
+Use `--channel main` to check unreleased code, including before the first tag exists.
+Two commits can share a version. Offline, `version --json` shows the recorded revision.
+Neither init nor upgrade automatically updates the CLI. The preset has its own remote check.
+
+For a locked project copy from the official GitHub source, use the following commands.
 
 ```bash
 project-foundation skills doctor
@@ -21,7 +27,9 @@ project-foundation skills update project-foundation
 project-foundation skills update project-foundation --apply
 ```
 
-Both update commands check the current main revision online. Review the printed commits and
+Both update commands resolve stable online by default. To follow development, append
+`--channel main` to **both** commands each time. The channel is not saved. Returning to stable
+can roll back unreleased changes. Review the printed commits and
 the project lock diff. A modified or unmanaged copy needs manual review. For the first update
 from an older CLI, use your original installer. Run the new CLI separately to update templates.
 

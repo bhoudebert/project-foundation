@@ -90,8 +90,8 @@ share the resolved revision. Keep credentials out of configuration.
 | `skills info <id>` | Inspect an entry, including which layer it replaced. |
 | `skills check [--preset <source>]` | Report the active policy and required count. Exit 1 for missing required skills, source changes or forbidden installations. Before a preset is recorded, check an explicit preset without saving it. The same option works with `skills doctor`. |
 | `skills add <id> ...` | Preview specific installations. |
-| `skills add project-foundation` | Preview a repository copy from bhoudebert/project-foundation. This reserved ID stays outside catalogue policy and sync. |
-| `skills update project-foundation` | Resolve official GitHub main and preview the revision for a clean, locked project installation. With `--apply`, verify the resolved commit before replacement. |
+| `skills add project-foundation [--channel stable\|main]` | Restore a missing copy at its locked commit or resolve stable for a new installation. An explicit channel overrides the restore pin. This reserved ID stays outside catalogue policy and sync. |
+| `skills update project-foundation [--channel stable\|main]` | Resolve the highest stable vX.Y.Z tag by default or explicitly select main and preview the revision for a clean, locked project installation. With `--apply`, verify the resolved commit before replacement. |
 | `skills sync` | Preview required installations only. |
 
 Use `--target <project>` to select a repository. Only `add`, `update` and `sync` with `--apply` install skills.
@@ -287,7 +287,12 @@ Prints a row of README badges that can say something true, or writes it with `--
 
 ## `list` and `version`
 
-`list` prints the modules and the files each can write. `version` prints the skill's version.
+`list` prints the modules and the files each can write.
+`version` prints the skill version offline. Add `--json` for `version` and `sourceSha` (null if unknown).
+`version --check-remote [--channel stable|main] [--json]` compares the running installation's
+recorded commit with the latest stable tag (default) or main. It does not check local edits.
+JSON adds `remote` (channel, ref, sha) and `matches`. Exit 0 means equal, 1 means different
+or unknown (null), 2 means an error such as a missing tag. No automatic fallback occurs.
 
 ## The answers file
 

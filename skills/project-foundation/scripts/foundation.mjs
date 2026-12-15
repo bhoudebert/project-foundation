@@ -14,6 +14,7 @@
 import { execFileSync } from "node:child_process";
 import { adoption, destination, filterAdopted, collisions } from "./lib/adoption.mjs";
 import { describeInspection, inspectRepository, draftAnswers } from "./lib/inspect.mjs";
+import { reportVersion } from "./lib/releases.mjs";
 import { skillsCommand, reportSkills } from "./lib/catalog.mjs";
 import { disclosureNotes, checkPolicies, describe, manage, refresh, selectPreset, suggestedPreset, validate } from "./lib/presets.mjs";
 import { createHash } from "node:crypto";
@@ -473,7 +474,7 @@ const USAGE = `Usage: project-foundation <command> [options]   (or: node foundat
   audit     [--target <repo>] [--preset <source> --config <answers> --modules <list>] [--check-remote] [--json]
   inspect   [--target <repository>] [--json | --answers]
   preset    extract <name> --from <repository> --target <preset-directory> [--apply]
-  skills    update project-foundation [--apply] [--agent <name>]
+  skills    update project-foundation [--channel stable|main] [--apply] [--agent <name>]
   skills    check [--preset <source>] | doctor | catalog | info <id> | add <id>... [--apply] | sync [--apply] [--agent <name>]
   preset    init [name] | export [name] --from <project> | validate | preview | release [major|minor|patch]
             add <alias> <source> [--org <owner>] | list | switch <source> [--apply]
@@ -497,7 +498,7 @@ const USAGE = `Usage: project-foundation <command> [options]   (or: node foundat
   badges    a row of README badges that can say something true; --apply writes it under the first title
               --public | --private    the repository's visibility (else read from gh, else assumed private)
   list      the modules and files
-  version   the skill's version
+  version   [--json] [--check-remote [--channel stable|main]]
 
 Every command works on the current folder, or --target <folder>.`;
 
@@ -521,6 +522,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
   const { values, positionals } = parseArgs({
     args: rest,
     options: {
+      channel: { type: "string" },
       "accept-major": { type: "string" },
       "preset-profile": { type: "string" },
       preset: { type: "string" },
@@ -550,6 +552,20 @@ export async function main(argv, out = console.log, input = process.stdin) {
     },
     allowPositionals: true,
   });
+  if (values.channel !== undefined) {
+    if (!["stable", "main"].includes(values.channel)) throw new UserError("Choose --channel stable or main");
+    const official = command === "skills" && ["add", "update"].includes(positionals[0]) &&
+      positionals.length === 2 && positionals[1] === "project-foundation";
+    if (!official && !(command === "version" && values["check-remote"])) {
+      throw new UserError("--channel is for version --check-remote or skills add/update project-foundation");
+    }
+  }
+  if (command === "version") {
+    if (positionals.length || Object.keys(values).some(key => !["target", "channel", "check-remote", "json"].includes(key))) {
+      throw new UserError("Expected version [--json] [--check-remote [--channel stable|main]]");
+    }
+    return reportVersion(skillVersion(), values.json || values["check-remote"] ? skillSourceSha() : null, values, out);
+  }
   if (values["accept-major"] !== undefined && !(command === "upgrade" || (command === "preset" && positionals[0] === "switch"))) {
     throw new UserError("--accept-major is for upgrade or preset switch");
   }
@@ -604,9 +620,6 @@ export async function main(argv, out = console.log, input = process.stdin) {
       const preset = recorded ?? (values.preset ? selectPreset(values.preset, values["preset-profile"]) : undefined);
       return skillsCommand(target, preset, positionals, values, out);
     }
-    case "version":
-      out(skillVersion());
-      return 0;
     case "list": {
       const manifest = readJson(path.join(ASSETS, "manifest.json"));
       for (const [name, module] of Object.entries(manifest.modules)) {
