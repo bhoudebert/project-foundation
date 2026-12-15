@@ -314,7 +314,12 @@ export function upgrade({ target, apply = false, config, preset, mergeDocs = fal
   const generatedOn = provenance.generatedAt ? { today: provenance.generatedAt.slice(0, 10), year: provenance.generatedAt.slice(0, 4) } : {};
   preset ??= provenance.preset;
   const migration = migrationNotes(target, provenance, preset, apply, acceptMajor);
-  const overrides = config ?? provenance.overrides ?? provenance.answers;
+  let overrides = config ?? provenance.overrides ?? provenance.answers;
+  const previousLicense = provenance.answers.license ?? "MIT";
+  if (preset && !Object.hasOwn(overrides, "license") && previousLicense !== (preset.data.defaults.license ?? "MIT")) {
+    overrides = { ...overrides, license: previousLicense };
+    migration.push("Kept project license " + JSON.stringify(previousLicense) + ". Review licensing before an explicit --set license=... change.");
+  }
   const answers = { ...generatedOn, ...preset?.data.defaults, ...overrides };
   const requested = provenance.modules ? new Set(provenance.modules) : null;
   const planned = plan(answers, provenance.adoption ? null : requested, preset);
@@ -462,7 +467,10 @@ export function status(target) {
 // ------------------------------------------------------------------------------------------------ cli
 
 function foundationHint(target, answers, out) {
-  if ((answers.skill_in_repo ?? true) && !existsSync(path.join(target, ".agents/skills/project-foundation/SKILL.md"))) {
+  if (existsSync(path.join(target, ".agents/skills/project-foundation/SKILL.md"))) return;
+  if (answers.install_foundation === true) {
+    out("Project copy missing. Preview Foundation with skills sync (optionally --agent claude-code). Review before --apply.");
+  } else if (answers.install_foundation === undefined && (answers.skill_in_repo ?? true)) {
     out("Project copy missing. Preview with skills add project-foundation (optionally --agent claude-code). Review before --apply.");
   }
 }
@@ -615,10 +623,11 @@ export async function main(argv, out = console.log, input = process.stdin) {
   switch (command) {
     case "skills": {
       const target = path.resolve(values.target ?? ".");
-      const recorded = existsSync(path.join(target, PROVENANCE)) ? readProvenance(target).preset : undefined;
+      const project = existsSync(path.join(target, PROVENANCE)) ? readProvenance(target) : undefined;
+      const recorded = project?.preset;
       if (recorded && values.preset) throw new UserError("Project already has a recorded preset");
       const preset = recorded ?? (values.preset ? selectPreset(values.preset, values["preset-profile"]) : undefined);
-      return skillsCommand(target, preset, positionals, values, out);
+      return skillsCommand(target, preset, positionals, { ...values, installFoundation: project?.answers.install_foundation === true }, out);
     }
     case "list": {
       const manifest = readJson(path.join(ASSETS, "manifest.json"));

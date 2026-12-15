@@ -210,10 +210,11 @@ export function adoption(command, values, positional, out, engine) {
   if (hints?.hookManagers.length && missingPaths.some(name => name.startsWith(".githooks/") || name === "scripts/setup-hooks.sh")) {
     report.violations.push("Existing hook manager detected. Omit hooks or exclude competing hook files and setup script.");
   }
-  const { items, violations, review } = inventory(target, preset, root.skill_in_repo);
+  const { items, violations, review } = inventory(target, preset, root.install_foundation ?? root.skill_in_repo);
   report.notes.push(...review);
   if (items.some(item => item.id === "project-foundation" && !item.present)) {
-    report.notes.push("No project copy of Foundation. Preview skills add project-foundation separately.");
+    report.notes.push(root.install_foundation ? "No project copy of Foundation. Preview skills sync." :
+      "No project copy of Foundation. Preview skills add project-foundation separately.");
   }
   report.violations.push(...violations.map(id => "Forbidden skill " + id));
   for (const item of items) {
@@ -258,6 +259,10 @@ export function adoption(command, values, positional, out, engine) {
     out(command + " " + report.result + (preset ? " · " + report.preset + "@" + report.version + (preset.profile ? "#" + preset.profile : "") : ""));
     if (preflight) out("Pre-adoption comparison only. No Foundation record.");
     out("Quality command " + report.quality);
+    if (audit && drift) out("Exit 1: " + [inferred && "provisional comparison", report.review.length && report.review.length + (report.review.length === 1 ? " file to review" : " files to review"),
+      report.missing.length && report.missing.length + " missing files", report.required.length && report.required.length + " required skills",
+      report.violations.length && report.violations.length + " violations"].filter(Boolean).join(", "));
+    if (audit && report.recommended.length) out("Missing recommendations alone do not affect the exit code.");
     for (const [key, entries] of Object.entries(report)) {
       if (Array.isArray(entries) && entries.length) out(key + "  " + entries.map(e => typeof e === "string" ? e : e.path + " (" + e.reason + ")").join(", "));
     }

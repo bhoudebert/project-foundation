@@ -90,9 +90,9 @@ share the resolved revision. Keep credentials out of configuration.
 | `skills info <id>` | Inspect an entry, including which layer it replaced. |
 | `skills check [--preset <source>]` | Report the active policy and required count. Exit 1 for missing required skills, source changes or forbidden installations. Before a preset is recorded, check an explicit preset without saving it. The same option works with `skills doctor`. |
 | `skills add <id> ...` | Preview specific installations. |
-| `skills add project-foundation [--channel stable\|main]` | Restore a missing copy at its locked commit or resolve stable for a new installation. An explicit channel overrides the restore pin. This reserved ID stays outside catalogue policy and sync. |
+| `skills add project-foundation [--channel stable\|main]` | Restore a missing copy at its locked commit or resolve stable for a new installation. An explicit channel overrides the restore pin. This reserved ID stays outside catalogue policy. |
 | `skills update project-foundation [--channel stable\|main]` | Resolve the highest stable vX.Y.Z tag by default or explicitly select main and preview the revision for a clean, locked project installation. With `--apply`, verify the resolved commit before replacement. |
-| `skills sync` | Preview required installations only. |
+| `skills sync` | Preview required skills plus a repository copy when `install_foundation` is true. |
 
 Use `--target <project>` to select a repository. Only `add`, `update` and `sync` with `--apply` install skills.
 Use the Git repository root. Foundation stages each named skill with `npx --yes skills@1.11.0 add`
@@ -163,6 +163,8 @@ include pending merges, changed core templates, source drift and forbidden skill
 A preserved file can also appear under review. Link exceptions cover the pointer only.
 The report does not verify link targets, execute checks or inspect remote branch settings.
 Preview and apply report their actions separately from audit status.
+A locally customized document can trigger exit 1 for review even with no violations.
+Missing recommendations alone do not contribute. The text summary counts causes and `--json` lists the paths.
 
 ## Repository inspection
 
@@ -236,7 +238,10 @@ win over built-in defaults. Passing `--config` replaces project answers. Use `--
 In `foundation.json`, supply a simple `name`, a stable `version` and a `defaults` object.
 Supported defaults are `default_branch`, positive integer `header_max` and `body_max`, and booleans
 `release_please`, `codeql`, `dependabot`, `spec_driven`, `no_attribution`, `nix`, `agent_opens_prs`
-and `skill_in_repo`. Optional `instructions` appends text to AGENTS.md. Optional `templates` maps
+and `skill_in_repo`. Two additional defaults are available outside policy checks.
+`install_foundation` is a boolean and `license` is a single identifier such as MIT, Apache-2.0
+or Proprietary (1–80 characters, starting with a letter or digit, then letters, digits, dots,
+plus signs or hyphens). Only MIT generates license text. Optional `instructions` appends text to AGENTS.md. Optional `templates` maps
 destinations to Markdown strings with template variables. Allowed destinations are `SECURITY.md`,
 `SUPPORT.md`, `CONTRIBUTING.md`, `docs/README.md` and `.github/pull_request_template.md`.
 
@@ -343,6 +348,7 @@ A monorepo, with `components` instead of `profile`:
 | `spec_driven` | `false` | `openspec/` and the spec reviewer; refused for a monorepo |
 | `no_attribution` | `true` | the commit hook rejects attribution trailers |
 | `agent_opens_prs` | `true` | agents push their branch and open the pull request |
+| `install_foundation` | opt-in | Include the official project copy during explicit skills sync. Init and upgrade never download skills. |
 | `skill_in_repo` | `true` | the installed skill is committed; `false` ignores `.agents/` and `.claude/skills/` |
 | `header_max`, `body_max` | `100`, `120` | commit header and body line limits |
 | `scopes_example` | per profile | the example scopes shown in CONTRIBUTING |

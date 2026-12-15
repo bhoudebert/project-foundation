@@ -12,6 +12,7 @@ const version = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const identifier = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/;
 const github = /^github:([\w-]+\/[\w.-]+)$/;
 const flags = ["release_please", "codeql", "dependabot", "spec_driven", "no_attribution", "nix", "agent_opens_prs", "skill_in_repo"];
+const licenseId = value => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9.+-]{0,79}$/.test(value);
 const limits = ["header_max", "body_max"];
 const pages = ["SECURITY.md", "CONTRIBUTING.md", "SUPPORT.md", "docs/README.md", ".github/pull_request_template.md"];
 const fail = message => { throw new UserError(message); };
@@ -21,6 +22,8 @@ const file = "foundation.json";
 
 function validateFields(fields, label) {
   for (const [key, value] of Object.entries(fields)) {
+    if (label === "default" && key === "install_foundation" && typeof value === "boolean") continue;
+    if (label === "default" && key === "license" && licenseId(value)) continue;
     if (flags.includes(key) && typeof value === "boolean") continue;
     if (limits.includes(key) && Number.isSafeInteger(value) && value > 0) continue;
     if (key === "default_branch" && typeof value === "string" && /^[a-zA-Z0-9][\w/-]*$/.test(value)) continue;
@@ -239,9 +242,10 @@ export async function manage(args, values, out, readProject, plan, asker) {
       if (report.recommended.length) data.skills = { recommended: report.recommended };
     } else if (action === "export") {
       const { answers } = readProject(path.resolve(values.from ?? "."));
-      for (const key of [...flags, ...limits, "default_branch"]) {
+      for (const key of [...flags, ...limits, "default_branch", "install_foundation"]) {
         if (Object.hasOwn(answers, key)) data.defaults[key] = answers[key];
       }
+      if (licenseId(answers.license)) data.defaults.license = answers.license;
     } else if (asker) {
       data.name = await asker.ask("Preset name?", data.name);
       data.defaults.default_branch = await asker.ask("Default branch?", "main");

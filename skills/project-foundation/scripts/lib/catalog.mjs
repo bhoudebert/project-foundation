@@ -171,7 +171,8 @@ function foundationRevision(channel) {
 export function skillsCommand(target, preset, [action = "catalog", ...names], options, out, run = install, resolve = foundationRevision) {
   const update = action === "update";
   if (update && (names.length !== 1 || names[0] !== "project-foundation")) fail("Expected skills update project-foundation");
-  const includeFoundation = update || action === "doctor" || ["add", "info"].includes(action) && names.includes("project-foundation");
+  const syncFoundation = action === "sync" && options.installFoundation === true;
+  const includeFoundation = syncFoundation || update || action === "doctor" || ["add", "info"].includes(action) && names.includes("project-foundation");
   const { items, violations } = inventory(target, preset, includeFoundation);
   checkAgent(options.agent);
   if (action === "check" || action === "doctor") {
@@ -194,7 +195,7 @@ export function skillsCommand(target, preset, [action = "catalog", ...names], op
   if (action === "check") return reportSkills(target, preset, out);
   if (!["info", "add", "update", "sync"].includes(action)) fail("Expected skills catalog, info, check, add, update or sync");
   if (action !== "sync" && (!names.length || (action === "info" && names.length !== 1))) fail("Unexpected number of skill IDs");
-  const selected = action === "sync" ? items.filter(i => i.policy === "required") : [...new Set(names)].map(id => {
+  const selected = action === "sync" ? items.filter(i => i.policy === "required" || i.id === "project-foundation") : [...new Set(names)].map(id => {
     const item = items.find(i => i.id === id);
     if (!item) fail("Unknown skill: " + id);
     return item;
