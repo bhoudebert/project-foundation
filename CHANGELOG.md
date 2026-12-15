@@ -2,6 +2,12 @@
 
 Versions are the contents of `skills/project-foundation/VERSION`. This file is written by hand.
 
+## 0.12.0
+
+- Require exact confirmation for major preset changes and support mandatory profile selection.
+- Block snapshot changes with unresolved proposals and rebuild merge bases across profiles.
+- Flag optional skills and disclosure risks. Distinguish unsupported CodeQL recommendations from disabled checks.
+
 ## 0.11.0
 
 - Select a named preset profile with `--preset-profile`. Keep that selection across audits and updates.

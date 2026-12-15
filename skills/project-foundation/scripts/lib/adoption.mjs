@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { UserError, readJson } from "./answers.mjs";
 import { inventory } from "./catalog.mjs";
 import { draftAnswers, inspectRepository } from "./inspect.mjs";
-import { checkPolicies, refresh, selectPreset } from "./presets.mjs";
+import { disclosureNotes, checkPolicies, refresh, selectPreset } from "./presets.mjs";
 import { safePath } from "./project-skills.mjs";
 
 const fail = message => { throw new UserError(message); };
@@ -149,7 +149,9 @@ export function adoption(command, values, positional, out, engine) {
   const report = { modules, excluded: [...excluded], preflight, presetProfile: preset?.profile ?? null, provisional: inferred, preset: preset?.data.name ?? null, version: preset?.data.version ?? null,
     checks: hints?.checks ?? [], quality: root.quality_cmd ? "configured" : "unset", create: [], preserve: [], match: [], review: [], missing: [], accepted: [],
     required: [], recommended: [], violations: [], overrides: [], notes: [] };
-  const policies = checkPolicies(preset?.data, root);
+  const policies = checkPolicies(preset?.data, root, components);
+  report.notes.push(...disclosureNotes(preset));
+  report.effectiveCodeql = root.codeql;
   report.violations.push(...policies.required);
   report.notes.push(...policies.recommended);
   if (modules.some(name => ["hooks", "ci"].includes(name)) && components.some(c => !c.quality_cmd)) {
@@ -208,7 +210,8 @@ export function adoption(command, values, positional, out, engine) {
   if (hints?.hookManagers.length && missingPaths.some(name => name.startsWith(".githooks/") || name === "scripts/setup-hooks.sh")) {
     report.violations.push("Existing hook manager detected. Omit hooks or exclude competing hook files and setup script.");
   }
-  const { items, violations } = inventory(target, preset, root.skill_in_repo);
+  const { items, violations, review } = inventory(target, preset, root.skill_in_repo);
+  report.notes.push(...review);
   if (items.some(item => item.id === "project-foundation" && !item.present)) {
     report.notes.push("No project copy of Foundation. Preview skills add project-foundation separately.");
   }

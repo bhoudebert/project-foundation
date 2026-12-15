@@ -70,6 +70,7 @@ npx skills add bhoudebert/project-foundation
 | **New to this** | [Start here](docs/start-here.md): the idea in plain words, then the [quickstart](docs/getting-started.md) |
 | **Choosing agent skills** | [Browse the catalogue](docs/skills.md) and [configure team recommendations](docs/cli.md#skills) |
 | **Starting from an existing repository** | [Inspect it and extract a preset](docs/guides/presets.md#start-from-a-project-you-already-like) with evidence from local checks, hooks and CI |
+| **Migrating existing projects** | [Review major changes and pending proposals](docs/guides/presets.md#migrate-a-project-across-major-versions) before switching profiles |
 | **Different audiences within one team** | [Choose a preset profile](docs/guides/presets.md#choose-a-preset-profile) for internal or open-source projects |
 | **Sharing team standards** | [Create, version and reuse a preset](docs/guides/presets.md) |
 | **Starting a project** | [Start a new project](docs/guides/new-project.md) |

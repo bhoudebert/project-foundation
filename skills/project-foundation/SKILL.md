@@ -22,7 +22,10 @@ recommendations during init or upgrade.
 
 When a project copy is requested but missing, preview `skills add project-foundation`.
 For an update, preview `skills update project-foundation`, then use `--apply` only when requested.
-When a preset lists profiles, show their names and the base option. Use `--preset-profile`
+Preview major changes before asking for approval of the exact target and audience.
+Only after approval pass `--accept-major X.Y.Z --apply`. Resolve pending proposals first.
+Report optional skills, source paths and history risks before publishing. Never auto-remove skills.
+When a preset lists profiles, offer the base only if `profile_required` is false or absent. Use `--preset-profile`
 for an explicit choice. Never infer it from the stack. Reuse the recorded selection on refresh.
 Review shared content and source paths before publishing a project.
 

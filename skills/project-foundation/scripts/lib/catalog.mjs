@@ -131,7 +131,11 @@ export function inventory(target, preset, includeFoundation = false) {
     origin: "Foundation", policy: "available",
   }, locks));
   const violations = [...forbidden].filter(id => Object.hasOwn(locks, id) || existsSync(path.join(target, ".agents", "skills", id)));
-  return { items, violations };
+  const active = new Set(items.filter(item => ["required", "recommended"].includes(item.policy)).map(item => item.id));
+  const candidates = new Set([...Object.keys(locks), ...items.filter(item => item.present).map(item => item.id)]);
+  const review = [...candidates].filter(id => validId(id) && !active.has(id) && !forbidden.has(id))
+    .map(id => "Review optional skill " + id + " (local files or lock entry). Keep if needed or remove manually.");
+  return { items, violations, review };
 }
 
 function summary(item) {
@@ -140,7 +144,8 @@ function summary(item) {
 }
 
 export function reportSkills(target, preset, out) {
-  const { items, violations } = inventory(target, preset);
+  const { items, violations, review } = inventory(target, preset);
+  for (const note of review) out(note);
   for (const item of items) {
     if (["required", "recommended"].includes(item.policy) || item.state === "source changed") out(summary(item));
   }

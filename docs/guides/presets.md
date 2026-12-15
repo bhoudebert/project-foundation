@@ -38,7 +38,37 @@ Switching profiles cannot erase previous commits or remove locally edited files.
 
 To change profiles, preview `project-foundation preset switch ./standards --target ./app --preset-profile internal`.
 Review the diff, repeat with `--apply`, then review skill changes separately.
-Omit the profile on an explicit switch to return to the base.
+When profiles are optional, omit the profile on an explicit switch to return to the base.
+
+## Migrate a project across major versions
+
+Use Foundation 0.12.0 or later. To prevent a project from inheriting the base alone,
+set `"profile_required": true` next to `profiles` in the preset. Validate the preset,
+then preview each named profile separately. A project with no saved profile must choose one.
+
+For a project moving from 1.2.0 to 2.0.0, preview the exact release and audience first.
+Here `team` is a registered alias pointing at the tagged repository.
+
+```sh
+project-foundation preset switch team@2.0.0 --preset-profile internal
+```
+
+Check the proposed policies, local overrides and skill list. If the choice is correct, run
+
+```sh
+project-foundation preset switch team@2.0.0 --preset-profile internal --accept-major 2.0.0 --apply
+project-foundation skills check
+project-foundation audit
+```
+
+If a previous proposal blocks the switch, compare each named `.upstream` with its local file.
+Keep the edits you need, remove only the reviewed proposal, then run `project-foundation upgrade --apply`
+offline and repeat the preview. Review any new proposals after applying.
+
+Before publishing a formerly private repository, review local edits, Git history, skill files,
+the lockfile and the effective snapshot including its source and Markdown bases. An optional
+skill may still be useful. Remove it manually only after reviewing its use.
+A clean audit does not certify publication safety.
 
 ## Set required and recommended answers
 

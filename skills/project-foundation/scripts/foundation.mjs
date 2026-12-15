@@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
 import { adoption, destination, filterAdopted, collisions } from "./lib/adoption.mjs";
 import { describeInspection, inspectRepository, draftAnswers } from "./lib/inspect.mjs";
 import { skillsCommand, reportSkills } from "./lib/catalog.mjs";
-import { checkPolicies, describe, manage, refresh, selectPreset, suggestedPreset, validate } from "./lib/presets.mjs";
+import { disclosureNotes, checkPolicies, describe, manage, refresh, selectPreset, suggestedPreset, validate } from "./lib/presets.mjs";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { tmpdir } from "node:os";
@@ -158,18 +158,18 @@ export function trackedButIgnored(target) {
 
 // ------------------------------------------------------------------------------------------------ init
 
-function policyNotes(preset, root) {
-  const checks = checkPolicies(preset?.data, root);
+function policyNotes(preset, root, components) {
+  const checks = checkPolicies(preset?.data, root, components);
   if (checks.required.length) throw new UserError(checks.required.join(", "));
-  return checks.recommended;
+  return [...checks.recommended, ...disclosureNotes(preset)];
 }
 
 export function init({ config, preset, target, modules, dryRun = false, force = false }) {
   const requested = modules ? new Set(modules) : null;
   const overrides = config;
   config = { ...preset?.data.defaults, ...config };
-  const { root, files } = plan(config, requested, preset);
-  const report = { created: [], replaced: [], merged: [], skipped: [], notes: policyNotes(preset, root) };
+  const { root, files, components } = plan(config, requested, preset);
+  const report = { created: [], replaced: [], merged: [], skipped: [], notes: policyNotes(preset, root, components) };
   const written = {};
   for (const file of files) {
     const dest = path.join(target, file.dest);
@@ -280,16 +280,43 @@ function mergeDocument(base, local, incoming) {
  * update: the file is as generated and the template changed, so it is safe to apply.
  * conflict: edited here and changed upstream. edited: edited here only, kept. new: a file the templates now produce.
  */
-export function upgrade({ target, apply = false, config, preset, mergeDocs = false }) {
+function migrationNotes(target, previous, preset, apply, acceptMajor) {
+  const prior = previous.preset;
+  const changed = preset && !isDeepStrictEqual(prior, preset);
+  const major = changed && prior?.data.name === preset.data.name &&
+    prior.data.version.split(".")[0] !== preset.data.version.split(".")[0];
+  if (acceptMajor !== undefined && (!major || acceptMajor !== preset.data.version)) {
+    throw new UserError("--accept-major must match the new major release exactly");
+  }
+  if (!changed) return [];
+  const notes = [];
+  if (major) {
+    const message = "Major preset change " + prior.data.version + " to " + preset.data.version +
+      ". Review policies and profile selection before --apply --accept-major " + preset.data.version;
+    if (apply && !acceptMajor) throw new UserError(message);
+    notes.push(message);
+  }
+  const paths = new Set([...Object.keys(previous.files), ...Object.keys(previous.pendingPresetFiles ?? {})]);
+  for (const name of paths) {
+    if (existsSync(destination(target, name + ".upstream"))) {
+      throw new UserError("Resolve " + name + ".upstream and remove the reviewed proposal before changing presets");
+    }
+  }
+  if (prior?.profile && !preset.profile) notes.push("Leaving profile " + prior.profile + " for base settings.");
+  return notes;
+}
+
+export function upgrade({ target, apply = false, config, preset, mergeDocs = false, acceptMajor }) {
   const provenance = readProvenance(target);
   // A repository generated before the date was recorded: the day it was generated is the date its records carry.
   const generatedOn = provenance.generatedAt ? { today: provenance.generatedAt.slice(0, 10), year: provenance.generatedAt.slice(0, 4) } : {};
   preset ??= provenance.preset;
+  const migration = migrationNotes(target, provenance, preset, apply, acceptMajor);
   const overrides = config ?? provenance.overrides ?? provenance.answers;
   const answers = { ...generatedOn, ...preset?.data.defaults, ...overrides };
   const requested = provenance.modules ? new Set(provenance.modules) : null;
   const planned = plan(answers, provenance.adoption ? null : requested, preset);
-  const notes = policyNotes(preset, planned.root);
+  const notes = [...migration, ...policyNotes(preset, planned.root, planned.components)];
   const files = filterAdopted(planned.files, provenance.adoption?.excluded);
   if (provenance.adoption) {
     for (const file of files) {
@@ -396,7 +423,10 @@ export function upgrade({ target, apply = false, config, preset, mergeDocs = fal
       answers,
       ...(preset && { preset, overrides }),
       ...(provenance.pendingPresetFiles || Object.keys(pending).length ? { pendingPresetFiles: pending } : {}),
-      markdownBases: markdownBases(files, recordedNow, provenance.markdownBases),
+      // Do not carry private merge bases across audience changes.
+      markdownBases: markdownBases(files, recordedNow,
+        preset?.profile === provenance.preset?.profile && preset?.source === provenance.preset?.source
+          ? provenance.markdownBases : {}),
       files: recordedNow,
       // The recorded version moves forward only when nothing is left to merge by hand.
       ...(result.conflict.length ? {} : { version: skillVersion(), sourceSha: skillSourceSha(), templatesHash: templatesHash() }),
@@ -449,6 +479,7 @@ const USAGE = `Usage: project-foundation <command> [options]   (or: node foundat
             --target <directory> selects the preset or project. Export and release preview until --apply.
   init      --preset <alias|./path|github:owner/repo>[@X.Y.Z]
   status    --check-remote to check the recorded preset source
+  upgrade   --accept-major X.Y.Z confirms a reviewed major preset change on upgrade or preset switch
   upgrade   --merge-docs attempts a three-way merge of managed Markdown with a verified base
             --check-remote | --preset-only | --core-only (offline by default)
   init      look at the repository, ask what cannot be seen, generate the files
@@ -489,6 +520,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
   const { values, positionals } = parseArgs({
     args: rest,
     options: {
+      "accept-major": { type: "string" },
       "preset-profile": { type: "string" },
       preset: { type: "string" },
       org: { type: "string" },
@@ -517,6 +549,9 @@ export async function main(argv, out = console.log, input = process.stdin) {
     },
     allowPositionals: true,
   });
+  if (values["accept-major"] !== undefined && !(command === "upgrade" || (command === "preset" && positionals[0] === "switch"))) {
+    throw new UserError("--accept-major is for upgrade or preset switch");
+  }
   if (values["preset-profile"] !== undefined && (!values["preset-profile"] ||
       !(values.preset || (command === "preset" && ["preview", "switch"].includes(positionals[0]))))) {
     throw new UserError("Use --preset-profile <name> with --preset, preset preview or preset switch");
@@ -670,7 +705,7 @@ export async function main(argv, out = console.log, input = process.stdin) {
       }
       const skillNotes = [];
       reportSkills(target, preset, line => skillNotes.push(line));
-      const r = upgrade({ target, apply: values.apply, config, preset, mergeDocs: values["merge-docs"] });
+      const r = upgrade({ target, apply: values.apply, config, preset, acceptMajor: values["accept-major"], mergeDocs: values["merge-docs"] });
       printList(out, values.apply ? "merged independent documentation edits" : "can merge independent documentation edits", r.documents);
       printList(out, values.apply ? "updated from the templates" : "can be updated from the templates (--apply)", r.update);
       printList(out, values.apply ? "created from the templates" : "new in the templates (--apply)", r.new);
