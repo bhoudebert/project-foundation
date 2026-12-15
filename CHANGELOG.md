@@ -2,6 +2,19 @@
 
 Release Please maintains this changelog and `skills/project-foundation/VERSION` together.
 
+## [0.13.0](https://github.com/bhoudebert/project-foundation/compare/v0.12.1...v0.13.0) (2026-12-15)
+
+
+### Features
+
+* **release:** automate Foundation releases and check stable or main revisions ([#28](https://github.com/bhoudebert/project-foundation/issues/28)) ([02ad675](https://github.com/bhoudebert/project-foundation/commit/02ad6754808abc8fc03922ac7362dde92ce98485))
+* **site:** showcase agent instructions, team presets and project skills ([#26](https://github.com/bhoudebert/project-foundation/issues/26)) ([cdbc2b3](https://github.com/bhoudebert/project-foundation/commit/cdbc2b3f7ccbcd27c842d5e637858bc6dbb3ec20))
+
+
+### Bug Fixes
+
+* **site:** clarify project skills and preset profiles across the site ([#27](https://github.com/bhoudebert/project-foundation/issues/27)) ([6584c23](https://github.com/bhoudebert/project-foundation/commit/6584c23212ec9950de8d11c1fd10694c23451197))
+
 ## 0.12.1
 
 - Allow retries of an approved major preset migration when the selected snapshot is unchanged.
