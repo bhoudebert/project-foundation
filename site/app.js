@@ -61,17 +61,18 @@ function update(next) {
 }
 for (const button of switches) button.onclick = () => update(mask ^ (1 << button.dataset.bit));
 select("#reset").onclick = () => {
+  policy.value = "available";
+  previewPolicy();
   update(startMask);
   select("#changes").hidden = true;
   select("#tree").scrollTop = 0;
 };
-const filters = document.querySelectorAll(".filters button");
-for (const button of filters)
-  button.onclick = () => {
-    for (const other of filters) other.setAttribute("aria-pressed", String(other === button));
-    for (const card of document.querySelectorAll(".card"))
-      card.hidden = button !== filters[0] && card.dataset.category !== button.textContent;
-  };
+const policy = select("#policy");
+function previewPolicy() {
+  for (const panel of document.querySelectorAll("[data-policy]")) panel.hidden = panel.dataset.policy !== policy.value;
+}
+policy.onchange = previewPolicy;
+previewPolicy();
 
 const profiles = document.querySelectorAll("[data-profile]");
 for (const button of profiles) {

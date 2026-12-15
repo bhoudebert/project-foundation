@@ -4,8 +4,52 @@ Use a preset when several repositories need the same defaults, instructions or p
 Each project keeps a copy in `.project-foundation.json`. A contributor needs no local alias
 or access to the preset repository to work with those files.
 
+## Build a personal skill catalogue
+
+Use one repository such as `my-foundation` to version the tools you want to reuse.
+From the parent directory, run `project-foundation preset init my-foundation --target ./my-foundation --yes`.
+To start empty, set `catalog` to `{ "mode": "replace" }` in its `foundation.json`.
+
+Add your own sources under `catalog.skills`. Replace the example owner, repository and skill
+with an actual GitHub source before installing anything. For reproducible installs add a
+`ref` containing the reviewed 40-character commit SHA to the skill definition.
+
+```json
+{
+  "name": "my-foundation",
+  "version": "1.0.0",
+  "defaults": {},
+  "catalog": {
+    "mode": "replace",
+    "skills": {
+      "invoice-review": { "source": "your-org/your-skills", "skill": "invoice-review" }
+    }
+  },
+  "skills": { "required": ["invoice-review"] }
+}
+```
+
+Validate the preset and try it with a new project.
+
+```sh
+project-foundation preset validate --target ./my-foundation
+project-foundation init --preset ./my-foundation --target ./app
+project-foundation skills sync --target ./app
+```
+
+Check the proposed sources. Add `--apply` to the last command to install required skills
+locally in the project. Recommended skills remain opt-in. The built-in catalogue lists
+available sources and installs nothing by itself. Use `extend` to keep those entries.
+
+A repository records one preset. If a team preset is already in use, add project-specific
+skills to `foundation.skills.json` with the team's agreement. This file is shared by the
+repository. It cannot redirect required skills. Keep personal-only choices out of shared settings.
+
 ## Choose a preset profile
 
+Define as many profiles as needed for different services, audiences or departments.
+Choose one profile per project. For a service that is also public, define a dedicated
+profile or use project overrides allowed by team policy. Profiles do not stack.
 Keep shared rules in the base preset. Put audience-specific text and skills in named profiles.
 For example, save this as `./standards/foundation.json` with Foundation 0.11.0 or later.
 

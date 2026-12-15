@@ -10,7 +10,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:image" content="{{SITE}}images/social-preview.png">
   <link rel="canonical" href="{{SITE}}">
-  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="images/favicon.svg?v=2" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script defer src="app.js"></script>
 </head>
@@ -48,13 +48,27 @@
       <a href="docs/guides/monorepo.html"><strong>Connect a monorepo <span>→</span></strong>Share one set of rules across services. Keep each component’s build and test commands.</a>
     </div>
     <h3 id="builder">Try the project builder</h3>
-    <p>Start with {{FILES}} files in this billing app. Toggle a feature to see exactly what changes.</p>
+    <p>Start with {{FILES}} files in this billing app. Toggle features to see which files change. Skill installation is a separate step, so the example policy below leaves the file count unchanged.</p>
     <div class="lab">
-      <div class="options"><strong>Project options</strong>{{CONTROLS}}<button id="reset">Reset defaults</button></div>
+      <div class="options"><strong>Project files</strong>{{CONTROLS}}
+        <label for="policy">Agent skills · Invoice review policy</label>
+        <select id="policy">
+          <option value="available">Available on request</option>
+          <option value="recommended">Recommended</option>
+          <option value="required">Required</option>
+          <option value="forbidden">Forbidden</option>
+        </select>
+        <button id="reset">Reset defaults</button>
+      </div>
       <div class="terminal">
         <div class="title">billing / <span aria-live="polite"><b data-total>{{DEMO_COUNT}}</b> files</span></div>
         <div id="changes" role="status" hidden></div>
         <div id="tree" tabindex="0" aria-label="Generated files">{{DEMO_TREE}}</div>
+      </div>
+      <div class="skill-preview">
+      <div><small>Example skill</small><h3>Invoice review</h3></div>
+      <div aria-live="polite">{{SKILL_PREVIEW}}</div>
+      <a class="more" href="#skills">Manage skills →</a>
       </div>
     </div>
     <details><summary>See how four agents share AGENTS.md</summary>
@@ -65,24 +79,34 @@
     <details><summary>See Git reject a direct push to main</summary><pre>{{GUARDS}}</pre></details>
   </section>
   <section class="night" id="presets"><div class="wrap block split">
-    <div><small>02 / Team presets</small><h2>One team.<br>Two audiences.</h2>
-      <p>Publish a versioned preset with the rules every project shares. Add profiles for the decisions that depend on the audience.</p>
-      <p>Compare two profiles for the same app. Both require the main branch. Watch the instructions, skills and security checks change.</p>
-      <p>Make profile selection mandatory or offer a shared default. The project remembers your choice for future audits and upgrades.</p>
+    <div><small>02 / Team presets</small><h2>Shared rules.<br>As many profiles as you need.</h2>
+      <p>Define common rules once. Add a profile for each service, department or audience that needs different instructions, skills or checks.</p>
+      <p>A repository uses one preset and one profile at a time, or just the base if profiles are optional. Foundation remembers the choice for audits and upgrades.</p>
+      <p>Teams with separate release cycles can publish independent presets.</p>
       <a class="more" href="docs/guides/presets.html">Build a team preset →</a>
     </div>
     <div class="compare">
-      <div class="picker" role="group" aria-label="Example project profile"><button data-profile="internal" aria-pressed="true">Internal</button><button data-profile="opensource" aria-pressed="false">Open source</button></div>
+      <p class="caption"><strong>Example preset · Orbit v2.0.0</strong><br>Orbit is a fictional company. Compare three of its profiles on the same billing app. All skill names here are illustrative.</p>
+      <div class="picker" role="group" aria-label="Example project profile"><button data-profile="internal" aria-pressed="true">Internal</button><button data-profile="opensource" aria-pressed="false">Open source</button><button data-profile="payments" aria-pressed="false">Payments</button></div>
       <div aria-live="polite">{{PROFILES}}</div>
     </div>
   </div></section>
-  <section class="wrap block" id="skills">
-    <small>03 / Skill catalogue</small>
-    <h2>Give each repo the skills it needs.</h2>
-    <p>Require a debugging workflow everywhere. Recommend design skills for the frontend. Preview installs and lock revisions in Git without changing anyone’s global setup.</p>
-    <div class="filters" aria-label="Filter by category">{{FILTERS}}</div>
-    <div class="cards">{{CARDS}}</div>
-    <a class="more" href="docs/cli.html#skills">Configure a team catalogue →</a>
+  <section class="wrap block split" id="skills">
+    <div><small>03 / Project skills</small>
+      <h2>Bring your own catalogue.</h2>
+      <p>A skill gives an agent a repeatable procedure, like reviewing invoices. Choose your own sources, mark skills as required or optional, and keep personal plugins untouched.</p>
+      <p>Extend the built-in catalogue or replace it entirely. This starter preset gives you an empty catalogue for your own projects.</p>
+      <a class="more" href="docs/guides/presets.html#build-a-personal-skill-catalogue">Create a personal preset →</a>
+    </div>
+    <div>
+      <div class="terminal"><div class="title">my-foundation / foundation.json</div><pre><code>{{PERSONAL}}</code></pre></div>
+      <ol class="steps">
+        <li><code>skills check</code> reports missing requirements.</li>
+        <li><code>skills sync</code> previews required installations.</li>
+        <li><code>skills sync --apply</code> installs them in the repository and records their revisions.</li>
+      </ol>
+      <a class="more" href="docs/cli.html#skills">Read the skill policy reference →</a>
+    </div>
   </section>
   <section class="wrap block split evolution">
     <div><small>04 / Maintenance</small><h2>Keep local edits.</h2>

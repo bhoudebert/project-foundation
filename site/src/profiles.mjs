@@ -1,8 +1,33 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { plan } from "../../skills/project-foundation/scripts/foundation.mjs";
-import { resolvePreset } from "../../skills/project-foundation/scripts/lib/presets.mjs";
+import { resolvePreset, validate } from "../../skills/project-foundation/scripts/lib/presets.mjs";
 import { resolveCatalog } from "../../skills/project-foundation/scripts/lib/catalog.mjs";
+
+export const personal = validate({ name: "my-foundation", version: "1.0.0", defaults: {}, catalog: { mode: "replace" } });
+
+// The example IDs never leave the build process as installable references.
+function catalogue(names) {
+  return { mode: "replace", skills: Object.fromEntries(names.map((skill) => [skill, { skill, source: "example/training" }])) };
+}
+
+export function previewPolicies() {
+  const effects = {
+    available: "Available to add manually. Sync leaves it out.",
+    recommended: "Suggested to contributors. Missing it does not fail the check or trigger installation.",
+    required:
+      "A missing skill fails the check. Sync proposes installing it in .agents/skills/ and recording it in skills-lock.json.",
+    forbidden: "The check fails if this skill is installed. Foundation leaves removal to you.",
+  };
+  return Object.keys(effects)
+    .map((key) => {
+      const policy = key === "available" ? {} : { [key]: ["invoice-review"] };
+      const { entries } = resolveCatalog({ catalog: catalogue(["invoice-review"]), skills: policy });
+      const level = entries.get("invoice-review").policy;
+      return `<div data-policy="${level}" ${key === "available" ? "" : "hidden"}>${effects[level]}</div>`;
+    })
+    .join("");
+}
 
 // A fictional team's preset. Render the same effective answers and skills as the CLI.
 export function examples(dir, project) {
@@ -12,17 +37,23 @@ export function examples(dir, project) {
     profile_required: true,
     defaults: { default_branch: "main" },
     policies: { required: { default_branch: "main" } },
-    skills: { required: ["systematic-debugging", "verification-before-completion"] },
+    catalog: catalogue(["change-review", "data-handling", "release-notes", "payment-audit"]),
+    skills: { required: ["change-review"] },
     profiles: {
       internal: {
         instructions: "Write product documentation in French.",
         defaults: { codeql: false },
-        skills: { required: ["gdpr-compliant"], recommended: ["ponytail"] },
+        skills: { required: ["data-handling"], recommended: ["release-notes"] },
       },
       opensource: {
         instructions: "Write contributor documentation in English.",
         defaults: { codeql: true },
-        skills: { recommended: ["gdpr-compliant"] },
+        skills: { recommended: ["data-handling"] },
+      },
+      payments: {
+        instructions: "Document reconciliation steps for every change.",
+        defaults: { codeql: true },
+        skills: { required: ["payment-audit"], recommended: ["data-handling"] },
       },
     },
   };
@@ -39,7 +70,7 @@ export function examples(dir, project) {
           .join(", ");
       const scan = files.find((f) => f.dest.endsWith("/codeql.yml"));
       return `<div data-example="${name}" ${i ? "hidden" : ""}>
-      <div class="title">orbit@${team.version} / ${name}<span>${files.length} files</span></div>
+      <div class="title">Profile / ${name}<span>${files.length} files</span></div>
       <dl>
         <dt>Branch rule</dt><dd>${preset.data.policies.required.default_branch} required</dd>
         <dt>Agent instruction</dt><dd>${preset.data.instructions}</dd>
