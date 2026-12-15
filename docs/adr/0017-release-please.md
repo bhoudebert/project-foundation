@@ -24,3 +24,11 @@ or automatic updates to developer machines are involved.
 
 Separate packages would require coordinating identical releases. Writing versions on
 every push would bypass the review of the proposed release and changelog.
+
+## Revision checks
+
+Keep the plain version command offline and machine-readable. An explicit remote check
+compares commit IDs because the version alone cannot distinguish changes on main.
+The stable channel resolves numeric release tags, peeling annotated tags. If no tag
+exists, a user can explicitly choose main. A network failure never authorizes a fallback.
+Use GitHub's built-in workflow token and keep a reviewed manual release path available.
