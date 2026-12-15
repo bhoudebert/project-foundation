@@ -1051,7 +1051,7 @@ describe("the site", () => {
     // What looks like output is output: the refusals are the hooks' own words.
     assert.match(html, /you are on main\. Create a branch first/);
     assert.match(html, /refusing to push to main\. Push a branch and open a pull request/);
-    assert.match(html, /<h1>One foundation\.[\s\S]*Every AI agent\./);
+    assert.match(html, /<h1>One standard\.[\s\S]*Every AI agent\./);
     assert.match(html, /Bring your own stack\./);
     assert.doesNotMatch(html, /Which stacks\?|sample Node\.js project/);
     const catalog = JSON.parse(readFileSync(path.join(SKILL, "assets/catalog.json"), "utf8")).skills;
