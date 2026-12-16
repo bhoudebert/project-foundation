@@ -2,6 +2,13 @@
 
 Release Please maintains this changelog and `skills/project-foundation/VERSION` together.
 
+## [0.16.0](https://github.com/bhoudebert/project-foundation/compare/v0.15.0...v0.16.0) (2026-12-16)
+
+
+### Features
+
+* **site:** make Claude Code and Codex the recommended starting point ([#35](https://github.com/bhoudebert/project-foundation/issues/35)) ([5b81d2d](https://github.com/bhoudebert/project-foundation/commit/5b81d2d372d5172317d0361f57db725e8abf666d))
+
 ## [0.15.0](https://github.com/bhoudebert/project-foundation/compare/v0.14.0...v0.15.0) (2026-12-16)
 
 
