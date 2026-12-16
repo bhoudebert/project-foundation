@@ -1,6 +1,51 @@
-# How your agents will behave
+# Work with Foundation in chat
 
-**Read this** to know what the rules make a coding assistant do, what stops it when it does not, and what you are expected to do.
+[Install the skill](../getting-started.md) in the environment where your agent runs.
+Claude Code and Codex can use it to inspect a repository and drive the CLI. After setup,
+contributors using Gemini CLI or Copilot can also follow the generated repository instructions.
+Reading the project rules does not require installing the setup skill.
+
+## Check which copy is active
+
+```prompt
+Use project-foundation. Show the path and version of the skill you loaded.
+Compare its revision with the latest stable tag. If you cannot verify it,
+say why. Leave both my personal installation and this repository unchanged.
+```
+
+If an older copy is loaded, point the agent to the reviewed project copy explicitly.
+Restart the session after changing skills. A personal installation can have a different
+version from the project. Updating one does not automatically update the other.
+
+## Start with a preset
+
+Replace the example source with a preset you trust. Include a profile if the preset requires one.
+
+```prompt
+Use project-foundation with github:your-org/your-preset@1.0.0 for a private
+TypeScript app. Summarize inherited defaults, ask only for missing decisions,
+then preview the files and skill sources. Wait for approval before writing.
+```
+
+## Share project skills
+
+From a Git repository, ask the agent to prepare one installation for both tools.
+
+```prompt
+Use project-foundation to preview required project skills. Include the
+Foundation copy if the preset requests it. Show the sources and revisions.
+Use the shared Codex folder and local Claude Code links. No global installs,
+plugins or recommended skills. Wait for approval before applying.
+```
+
+After approval, expect copies in `.agents/skills/`, relative links in `.claude/skills/`
+and revisions in `skills-lock.json`. Check existing files before replacing any local
+installation. If you only need Codex, omit the Claude links.
+
+## Maintain a project
+
+Use the [read-only update prompt](keep-up-to-date.md) before changing versions.
+For a first adoption, [inspect the existing repository](existing-repository.md).
 
 ## The rules an agent is given
 

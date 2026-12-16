@@ -3,6 +3,14 @@
 **Use this when** one repository holds more than one project, possibly in different languages: a Rust API, a Python worker and a
 Node web app, say.
 
+**[Ask your agent](../getting-started.md)**
+
+```prompt
+Use project-foundation to map components, manifests and test commands.
+Propose shared rules and component-specific checks. Flag ambiguous boundaries.
+Show the plan before editing files.
+```
+
 ## The idea
 
 A repository is a list of **components**. Each has a name, a folder and a stack. The shared rules, hooks, decision records and one CI

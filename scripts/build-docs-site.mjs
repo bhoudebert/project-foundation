@@ -73,6 +73,9 @@ marked.use({
       return `<img src="${esc(target.href)}" alt="${esc(text)}"${title ? ` title="${esc(title)}"` : ""} loading="lazy">`;
     },
     code({ text, lang }) {
+      if (lang === "prompt") {
+        return `<div class="code-block agent-prompt"><button class="copy" type="button" aria-label="Copy agent prompt">Copy</button><pre><code>${esc(text)}</code></pre></div>\n`;
+      }
       return `<div class="code-block"><button class="copy" type="button" aria-label="Copy this code">Copy</button><pre><code${lang ? ` class="language-${esc(lang)}"` : ""}>${esc(text)}</code></pre></div>\n`;
     },
   },

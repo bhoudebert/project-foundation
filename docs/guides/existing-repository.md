@@ -3,6 +3,14 @@
 **Use this when** the repository has history, files and maybe its own CONTRIBUTING, CI or hooks. You want the shared rules without
 losing anything.
 
+**[Ask your agent](../getting-started.md)**
+
+```prompt
+Use project-foundation to inspect this repository. Identify the existing
+hooks, CI and agent rules. Propose the smallest useful set of modules.
+List conflicts and files you would preserve. Make no changes.
+```
+
 ## Check an organization preset before adoption
 
 From an unmanaged repository, compare a local preset without writing files.

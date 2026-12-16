@@ -4,6 +4,14 @@
 
 **You need** Node 22 or later, and `git`. An account on GitHub is needed later, to push.
 
+**[Ask your agent](../getting-started.md)**
+
+```prompt
+Use project-foundation to set up a private React task app with TypeScript.
+Ask only for missing decisions. Preview the files and project skills
+before writing anything. Do not push.
+```
+
 ## 1. Create the repository
 
 ```bash

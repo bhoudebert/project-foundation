@@ -1,5 +1,13 @@
 # Skill catalogue
 
+[Install Foundation](getting-started.md) to manage project skills in chat.
+
+```prompt
+Use project-foundation to list required, recommended and available skills.
+Compare them with local installations. Show sources and proposed changes.
+Do not install anything.
+```
+
 Browse these project skills offline. A team preset or project can change this list.
 Run `project-foundation skills catalog` in your repository to see the effective selection.
 

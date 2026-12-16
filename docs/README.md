@@ -7,6 +7,8 @@ documents that explain it. Choose the question you need answered.
 
 | Your question | Start here |
 | --- | --- |
+| How do I install Foundation across projects? | [Choose Claude Code or Codex](getting-started.md#1-install-the-skill-once) |
+| What can I ask my agent? | [Copy a prompt for your repository](guides/working-with-agents.md) |
 | How can I try this for the first time? | **Tutorial** · [Set up your first repository](getting-started.md) |
 | How do I get a specific task done? | **How-to guides** · [Choose a task](#how-to-guides) |
 | What does this option do? | **Reference** · [Commands and defaults](cli.md) and [generated files](generated-files.md) |
@@ -22,7 +24,7 @@ documents that explain it. Choose the question you need answered.
 | [Add it to a repository you already have](guides/existing-repository.md) | there is history, and you must lose nothing |
 | [Set up a monorepo](guides/monorepo.md) | one repository, several languages |
 | [Keep it up to date](guides/keep-up-to-date.md) | a new version is out, or you want to change a choice |
-| [How your agents will behave](guides/working-with-agents.md) | you want to know what the rules make an assistant do |
+| [Work with Foundation in chat](guides/working-with-agents.md) | you want prompts and a guide to agent permissions |
 | [Protect main on GitHub](guides/github-setup.md) | you want the rules to be binding, not advised |
 
 ## Explanation

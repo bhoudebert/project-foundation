@@ -3,6 +3,14 @@
 **Use this when** you have pushed the generated files and want the rules to be binding, not just advised. `init` only writes files:
 these settings are yours to change, and this page gives the commands.
 
+**[Ask your agent](../getting-started.md)**
+
+```prompt
+Use project-foundation to compare our GitHub settings with the checks in
+this repository. List missing permissions and checks you cannot verify.
+Do not change settings or request secret values.
+```
+
 ## What depends on your plan
 
 Check before you promise anything to a team. As far as the current GitHub plans say (check them again; they change):
@@ -72,5 +80,5 @@ The same commands, with every option explained, are in [`github-settings.md`](..
 ---
 **Documentation:** [Start here](../start-here.md) · [Guides](./new-project.md) · [Concepts](../concepts.md) · [Reference](../cli.md) · [Glossary](../glossary.md) · [All pages](../README.md)
 
-← [How your agents will behave](./working-with-agents.md) · [Concepts](../concepts.md) →
+← [Work with Foundation in chat](./working-with-agents.md) · [Concepts](../concepts.md) →
 <!-- docs-nav:end -->

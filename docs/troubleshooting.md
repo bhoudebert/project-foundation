@@ -68,11 +68,15 @@ GitHub branch protection, which you enable: see
 
 ## The skill is not found in my agent
 
-- A project install (`npx skills add …`) is available where the agent was started, not in other folders. Install with `-g` for
-  every project, or install in the repository you work in.
-- A running session may not reload skills. Start a new session, and check the version on disk:
-  `cat .claude/skills/project-foundation/VERSION`.
-- Codex, Copilot and Gemini read instruction files at session start; start a new session after changing them.
+1. Check where the agent runs. An install on your laptop does not reach a cloud workspace.
+2. [Choose the correct installation scope](getting-started.md). For a personal install, look for
+   `project-foundation/VERSION` under `~/.claude/skills/` or `~/.agents/skills/`. For a project
+   install, check the equivalent folders at the repository root.
+3. Restart the session in the project folder. [Ask which copy loaded](guides/working-with-agents.md#check-which-copy-is-active).
+   If a personal copy is stale, review a newer tag and repeat the original install command for that
+   agent and scope. Check local edits first. The project upgrade command leaves personal skills alone.
+4. If the shell cannot find `project-foundation`, use the [CLI path](getting-started.md#use-the-cli-directly).
+   Installing the skill only makes it discoverable to the agent.
 
 ## `npx skills check` says nothing to update for a local clone
 

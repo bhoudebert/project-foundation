@@ -1,46 +1,82 @@
 # Getting started
 
-From an empty folder, or an existing repository, to one that every agent and contributor works in the same way.
+Set up a small task app with Claude Code or Codex. You will review a plan, run a test and
+leave the repository ready for a teammate. For a repository with history, start with
+[read-only inspection](guides/existing-repository.md). For shell automation, jump to
+[the CLI path](#use-the-cli-directly).
 
-## Before you start
+## 1. Install the skill once
 
-- Node 22 or later. The generator is a Node script with no runtime dependencies. Remote presets require Git access when selected or refreshed.
-- A git repository. It does not have to be on GitHub yet, but the workflows, templates and links assume GitHub.
-- Optional: [`gh`](https://cli.github.com), logged in. It lets `init` read whether the repository is public or private.
+You need Git, Node 22 or later with npm, and an agent with terminal access in the same environment.
+For your personal machine, choose **one** command below. Review the installer’s source and
+destination before accepting. The example pins [v0.15.0](https://github.com/bhoudebert/project-foundation/releases/tag/v0.15.0).
+You can substitute a newer [published tag](https://github.com/bhoudebert/project-foundation/releases).
 
-## 1. Install
-
-The command line needs no install:
+**Claude Code**
 
 ```bash
+npx skills@1.11.0 add bhoudebert/project-foundation@v0.15.0 --skill project-foundation --agent claude-code --global
+```
+
+**Codex**
+
+```bash
+npx skills@1.11.0 add bhoudebert/project-foundation@v0.15.0 --skill project-foundation --agent codex --global
+```
+
+**What changes on your machine?** `--global` installs the Foundation skill for your user
+account across projects. Claude Code uses `~/.claude/skills/` and Codex uses
+`~/.agents/skills/` by default. This does not install a global `project-foundation`
+shell command or the skills listed by a team preset. A remote agent needs access to its
+own copy in its execution environment.
+
+**Prefer one repository?** Run the same command from its root without `--global`.
+Review the skill directory and `skills-lock.json` before committing. For a shared
+Codex and Claude setup, see [project skills](guides/working-with-agents.md#share-project-skills).
+
+## 2. Open a fresh agent session
+
+Open a new project folder in Claude Code or Codex. Paste the following prompt.
+
+```prompt
+Use project-foundation to set up a private React task app with TypeScript.
+Ask only for missing decisions. Preview the files and project skills
+before writing anything. Do not push.
+```
+
+Expect a summary of the detected stack, missing repository details and proposed files.
+Look for `AGENTS.md`, the workflow files and a quality command. An empty folder has
+no application yet. Ask for a runnable example when you approve the plan.
+
+## 3. Approve and verify
+
+After reviewing the scope, continue in the same session.
+
+```prompt
+Apply the plan we reviewed. Add a minimal task list and a test for adding
+a task. Run the quality gate. Document the result and show me the diff.
+Keep all project skills local. Do not push or change GitHub settings.
+```
+
+Check the reported test result, the working tree and `.project-foundation.json`.
+If you requested a preset, verify its source and version in that file. Keep the record
+with the project so a future session can reuse it. Ask the agent to explain any failed
+or skipped checks. You can now [work with your agent](guides/working-with-agents.md)
+or [configure GitHub](guides/github-setup.md).
+
+## Use the CLI directly
+
+Skip this path if the agent already initialized your repository. For a terminal interview
+use Git and Node 22+. The optional GitHub CLI can detect visibility when logged in.
+Run the preview first. Review the file list before running the second command.
+
+```bash
+npx github:bhoudebert/project-foundation init --dry-run
 npx github:bhoudebert/project-foundation init
 ```
 
-To have an agent run it for you, install the skill (a project install is committed with the repository; `-g` makes it available in
-every project):
-
-```bash
-npx skills add bhoudebert/project-foundation
-```
-
-To keep the `project-foundation` command on your `PATH`, run `npm link` in a clone of this repository.
-
-## 2. Preview
-
-From the repository to set up:
-
-```bash
-project-foundation init --dry-run
-```
-
-It lists every file it would create, merge into or leave alone. Nothing is written. A file that already exists is always left
-alone (your `README.md`, your `flake.nix`), and `.gitignore` only gains the lines it lacks.
-
-## 3. Answer, then write
-
-```bash
-project-foundation init
-```
+To keep `project-foundation` on your shell PATH, run `npm link` in a trusted clone.
+This separate developer option changes your npm environment.
 
 It looks first: the stacks (a `package.json`, `Cargo.toml`, `pom.xml`, `build.gradle`, `pyproject.toml` or `go.mod`, at the root or
 in component folders), your git remote and, with `gh`, whether the repository is public. Then it asks only the rest:
@@ -78,7 +114,9 @@ A few are meant to stay: the Claude-only and Gemini-only notes under the import 
 ```bash
 sh scripts/setup-hooks.sh
 git switch -c chore/project-foundation
-git add -A
+git status --short
+git add AGENTS.md .project-foundation.json
+# Stage the remaining reviewed files by name before committing.
 git commit -m "chore: bootstrap project foundation"
 ```
 
