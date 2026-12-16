@@ -2,6 +2,13 @@
 
 Release Please maintains this changelog and `skills/project-foundation/VERSION` together.
 
+## [0.15.0](https://github.com/bhoudebert/project-foundation/compare/v0.14.0...v0.15.0) (2026-12-16)
+
+
+### Features
+
+* **presets:** support local Foundation sync and license defaults ([#32](https://github.com/bhoudebert/project-foundation/issues/32)) ([bce05ef](https://github.com/bhoudebert/project-foundation/commit/bce05ef5d15f2b0447267bdedd45f87f5415768b))
+
 ## [0.14.0](https://github.com/bhoudebert/project-foundation/compare/v0.13.0...v0.14.0) (2026-12-15)
 
 
