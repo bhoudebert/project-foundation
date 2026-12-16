@@ -59,7 +59,6 @@ nav,
 .brand,
 .git,
 .release,
-.command,
 .actions,
 .primary,
 .secondary,
@@ -206,18 +205,6 @@ p {
   font-size: 22px;
   font-weight: 400;
 }
-.command {
-  position: relative;
-  gap: 10px;
-  width: fit-content;
-  color: var(--muted);
-  font: 14px var(--mono);
-}
-.command:before {
-  content: "$";
-  color: var(--accent);
-  font-weight: bold;
-}
 code,
 pre,
 small,
@@ -227,20 +214,50 @@ dt,
 .more {
   font-family: var(--mono);
 }
-.copy {
-  padding: 6px;
+.quickstart {
   display: grid;
-  place-items: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr));
+  gap: 18px;
 }
-.copy:hover {
-  color: var(--accent);
+.quickstart article {
+  min-width: 0;
+  padding: clamp(18px, 2.4vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
-.command span {
-  position: absolute;
-  right: 0;
-  top: 105%;
-  font-size: 12px;
+.quickstart h3 { margin: 10px 0 20px; font-size: clamp(23px, 2vw, 29px); }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.choices button, .snippet button {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  cursor: pointer;
 }
+.choices button[aria-pressed="true"] { background: var(--ink); color: white; border-color: var(--ink); }
+.choices button:hover, .snippet button:hover { border-color: var(--accent); }
+.quickstart label { margin-top: 16px; font-size: 15px; cursor: pointer; }
+.quickstart input { accent-color: var(--accent); margin: 0 6px 0 0; }
+.snippet {
+  margin-top: 16px;
+  padding: 18px;
+  width: 100%;
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: 14px;
+}
+.snippet code { display: block; overflow-wrap: anywhere; margin-bottom: 12px; }
+#builder-chat code { margin-top: 12px; }
+#prompt, #builder-prompt { font: 17px/1.5 "Helvetica Neue", Arial, sans-serif; }
+.snippet button { background: white; }
+.snippet span { margin-left: 10px; color: var(--muted); }
+.quickstart p { font-size: 15px; overflow-wrap: anywhere; }
+.quickstart .more { margin-top: auto; }
 .rail {
   border-block: 1px solid var(--line);
   background: #efefe9;
@@ -542,10 +559,6 @@ footer .brand {
   .partners div {
     gap: 6px;
   }
-  .command {
-    font-size: 12px;
-    gap: 5px;
-  }
   .primary,
   .secondary {
     padding: 0 15px;
@@ -652,9 +665,6 @@ footer .brand {
   .lab {
     gap: 10px;
   }
-  .command code {
-    overflow-wrap: anywhere;
-  }
   .actions {
     gap: 10px;
     flex-wrap: wrap;
@@ -662,10 +672,6 @@ footer .brand {
   }
   footer .brand {
     width: 100%;
-  }
-  .command {
-    max-width: 100%;
-    font-size: clamp(10px, 2.85vw, 14px);
   }
 }
 @media (max-width: 400px) {

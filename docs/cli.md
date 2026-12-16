@@ -1,5 +1,7 @@
 # Command reference
 
+Prefer chat? [Install the Foundation skill](getting-started.md) or [choose a prompt](guides/working-with-agents.md).
+
 ```
 project-foundation <command> [options]
 ```

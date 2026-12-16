@@ -9,6 +9,14 @@ spec-driven development, agent PRs, repository skills and attribution appear tog
 Accept the group or choose to customize settings individually. Visibility and CodeQL remain
 separate. Piped interviews retain the individual prompts for scripted answers. With an agent, review the summary and answer only the open questions.
 
+**[Ask your agent](../getting-started.md)**
+
+```prompt
+Use project-foundation to draft a reusable preset from this repository.
+Separate shared conventions from project details. Show proposed defaults,
+skill sources and any private information before writing or publishing.
+```
+
 ## Include Foundation and choose a license
 
 Upgrade the CLI before using these fields. Foundation 0.14.0 and earlier reject them.

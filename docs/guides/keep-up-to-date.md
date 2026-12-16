@@ -4,6 +4,15 @@
 
 ![init records the files; upgrade compares three things and updates, keeps or sets aside each file](../images/lifecycle.svg)
 
+**[Ask your agent](../getting-started.md)**
+
+```prompt
+Use project-foundation to compare the running skill with stable and the
+recorded preset with its remote source. Check project skills against policy.
+Preview template updates and separate local edits from missing requirements.
+Report anything you could not verify. Do not install or write anything.
+```
+
 ## Is there something new?
 
 ```bash
@@ -106,5 +115,5 @@ removed.
 ---
 **Documentation:** [Start here](../start-here.md) · [Guides](./new-project.md) · [Concepts](../concepts.md) · [Reference](../cli.md) · [Glossary](../glossary.md) · [All pages](../README.md)
 
-← [Set up a monorepo with several stacks](./monorepo.md) · [How your agents will behave](./working-with-agents.md) →
+← [Set up a monorepo with several stacks](./monorepo.md) · [Work with Foundation in chat](./working-with-agents.md) →
 <!-- docs-nav:end -->

@@ -2,6 +2,14 @@
 
 Use [Diátaxis](https://diataxis.fr/) to help a reader find the right page in Foundation or a project it manages.
 
+**[Ask your agent](../getting-started.md)**
+
+```prompt
+Use project-foundation to audit the docs by reader task. Identify stale
+instructions and missing links. Propose an index from local files only.
+Do not fetch external documentation or change files.
+```
+
 ## Connect the index
 
 1. After `init`, open `docs/README.md`. In an older project, [preview the upgrade](keep-up-to-date.md)

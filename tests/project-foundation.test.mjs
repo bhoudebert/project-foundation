@@ -1088,6 +1088,15 @@ describe("the site", () => {
     assert.match(html, /Bring your own stack\./);
     assert.doesNotMatch(html, /Which stacks\?|sample Node\.js project/);
     assert.match(html, /id="policy"/);
+    const installer = html.match(/id="installer"[^>]*>([^<]+)/)[1];
+    assert.ok(installer.includes("project-foundation@v" + readFileSync(path.join(SKILL, "VERSION"), "utf8").trim()));
+    assert.match(installer, /--skill project-foundation --agent claude-code --global$/);
+    assert.match(html, /data-agent="codex"/);
+    assert.match(html, /id="builder-prompt"/);
+    for (const task of ["new", "existing", "preset", "update"]) assert.ok(html.includes('data-task="' + task + '"'));
+    const quickstart = readFileSync(path.join(site, "docs/getting-started.html"), "utf8");
+    assert.match(quickstart, /--agent codex --global/);
+    assert.match(quickstart, /aria-label="Copy agent prompt"/);
     assert.match(html, /Orbit is a fictional company/);
     assert.match(html, /href="docs\/cli.html#skills"/);
     const catalog = JSON.parse(readFileSync(path.join(SKILL, "assets/catalog.json"), "utf8")).skills;

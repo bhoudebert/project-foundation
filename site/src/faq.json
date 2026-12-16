@@ -1,5 +1,9 @@
 [
   {
+    "q": "Should I install Foundation globally or in the repository?",
+    "a": "For regular use, install the skill once for your account in Claude Code or Codex. For a single project, uncheck the global option and run the command at the repository root. A team preset can request a local copy during skill sync. <a href=\"#start\">Choose your setup →</a>"
+  },
+  {
     "q": "Does it overwrite my files?",
     "a": "By default, setup skips existing files and adds missing ignore rules. During upgrades, you can opt into Markdown merges with <code>--merge-docs</code>. If edits overlap, Foundation keeps your file and writes a separate proposal for review."
   },
@@ -13,7 +17,7 @@
   },
   {
     "q": "Do contributors need the skill?",
-    "a": "No. The rules, hooks and CI are plain files in the repository. Run the CLI when you want to check for changes or manage presets and skills."
+    "a": "No. The generated rules, hooks and CI live in Git. Install the skill to manage setup and updates through chat, or use the CLI directly for automation."
   },
   {
     "q": "Is a model involved?",

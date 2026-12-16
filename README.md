@@ -43,25 +43,48 @@ a branch, word a commit, run the tests, or whether it may change `main`. `projec
 **Bring your own stack.** Share team rules across repositories and configure each project’s
 build and test commands independently. [Profiles and overrides](docs/cli.md) give you a starting point.
 
-## Try it in a minute
+## Start with your coding agent
 
-You need [Node](https://nodejs.org) 22 or later. From your repository:
+We recommend using Claude Code or Codex for your first project. Describe the outcome in
+your own words. The agent inspects the folder, explains the choices and runs the CLI for you.
 
-```bash
-npx github:bhoudebert/project-foundation init --dry-run    # shows what it would write; writes nothing
-npx github:bhoudebert/project-foundation init              # asks a few questions, shows a summary, writes
-```
+**Install Foundation once for your account.** Choose one command with Node 22+ and Git.
+These examples pin v0.15.0. Omit `--global` at the repository root for a project-only install.
 
-It **looks** at your repository, **asks** only what it cannot see, **previews** every file, and **writes** them. It never overwrites a
-file. This is its real output:
-
-<p align="center"><img src="docs/images/init-session.png" alt="The questions project-foundation asks, with the answers it proposes" width="640"></p>
-
-Prefer your agent to do it? Install the skill and say *"use project-foundation to bootstrap this repository"*:
+**Claude Code**
 
 ```bash
-npx skills add bhoudebert/project-foundation
+npx skills@1.11.0 add bhoudebert/project-foundation@v0.15.0 --skill project-foundation --agent claude-code --global
 ```
+
+**Codex**
+
+```bash
+npx skills@1.11.0 add bhoudebert/project-foundation@v0.15.0 --skill project-foundation --agent codex --global
+```
+
+Open a fresh agent session in your project folder. Adapt this prompt to your stack.
+
+```text
+Use project-foundation to set up a private React task app with TypeScript.
+Ask only for missing decisions. Preview the files and project skills
+before writing anything. Do not push.
+```
+
+The personal install makes Foundation available across folders. Team skills are installed
+separately inside each repository. See the [walkthrough](docs/getting-started.md) and
+[prompts for existing projects and presets](docs/guides/working-with-agents.md).
+
+### Run the CLI directly
+
+For a terminal interview without an agent, preview from your repository.
+
+```bash
+npx github:bhoudebert/project-foundation init --dry-run
+```
+
+Review the plan, then repeat without `--dry-run`. For automation, use an
+[answers file](docs/cli.md#the-answers-file).
 
 ## Choose your path
 

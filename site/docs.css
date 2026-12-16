@@ -85,6 +85,14 @@ h2:hover .anchor, h3:hover .anchor, .anchor:focus-visible { opacity: 1; }
 .article .code-block code { background: none; padding: 0; font-family: var(--mono); font-weight: 400; font-size: 0.875rem; line-height: 1.65; color: var(--wall-ink); }
 .copy { position: absolute; top: 8px; right: 8px; padding: 3px 10px; font: inherit; font-size: 0.8125rem; background: #373933; color: #e3e3da; border: 0; cursor: pointer; opacity: 0; transition: opacity 140ms; }
 .code-block:hover .copy, .copy:focus-visible { opacity: 1; }
+.article .agent-prompt { background: var(--surface); border-left: 3px solid var(--accent); }
+.agent-prompt::before { content: "Agent prompt"; display: block; padding: 10px 20px 0; font: 600 13px/1.6 var(--mono); color: var(--accent); }
+.article .agent-prompt code { white-space: pre-wrap; overflow-wrap: anywhere; font: 1rem/1.55 var(--font); color: var(--ink); }
+.agent-prompt .copy { opacity: 1; }
+@media (hover: none) {
+  .code-block .copy { opacity: 1; }
+  .code-block:not(.agent-prompt) pre { padding-top: 44px; }
+}
 .table-wrap { margin: 1.2em 0; overflow-x: auto; }
 .article table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.45; }
 .article th { text-align: left; font-weight: 600; padding: 8px 14px 8px 0; color: var(--muted); }
