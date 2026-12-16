@@ -214,3 +214,26 @@ test("every no-op upgrade mode preserves provenance bytes and mtime", async t =>
     assert.equal(statSync(file).mtimeMs, time);
   }
 });
+
+test("license defaults apply at init and preserve an existing license on refresh", async t => {
+  const { project, source, manifest, config, record, run, logs } = setup(t);
+  mkdirSync(source);
+  const preset = { name: "demo", version: "1.0.0", defaults: { license: "Proprietary", install_foundation: true } };
+  for (const bad of [{ license: "MIT\nnew" }, { install_foundation: "true" }]) {
+    assert.throws(() => validate({ ...preset, defaults: bad }), /invalid preset default/);
+  }
+  write(manifest, preset);
+  await run("init", "--config", config, "--preset", source, "--target", project);
+  assert.ok(!existsSync(path.join(project, "LICENSE")));
+  assert.ok(!existsSync(path.join(project, ".agents")));
+  assert.ok(logs.some(line => line.includes("Preview Foundation with skills sync")));
+  write(manifest, { ...preset, version: "1.1.0", defaults: { license: "MIT", install_foundation: true } });
+  await run("upgrade", "--preset-only", "--target", project, "--apply");
+  assert.equal(record().overrides.license, "Proprietary");
+  assert.ok(!existsSync(path.join(project, "LICENSE")));
+  await run("upgrade", "--target", project, "--set", "license=MIT", "--set", "install_foundation=false", "--apply");
+  assert.ok(existsSync(path.join(project, "LICENSE")));
+  assert.equal(record().answers.install_foundation, false);
+  assert.equal(await run("skills", "sync", "--target", project), 0);
+  assert.equal(logs.at(-1), "No skills to install.");
+});

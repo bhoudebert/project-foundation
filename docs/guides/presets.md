@@ -9,6 +9,25 @@ spec-driven development, agent PRs, repository skills and attribution appear tog
 Accept the group or choose to customize settings individually. Visibility and CodeQL remain
 separate. Piped interviews retain the individual prompts for scripted answers. With an agent, review the summary and answer only the open questions.
 
+## Include Foundation and choose a license
+
+Upgrade the CLI before using these fields. Foundation 0.14.0 and earlier reject them.
+For example, set these defaults in your preset:
+
+```json
+{ "defaults": { "license": "MIT", "install_foundation": true, "skill_in_repo": true } }
+```
+
+Preview `skills sync --agent claude-code` in the new Git repository. This includes the official
+Foundation copy alongside required catalogue entries. A missing copy uses the locked commit
+if available, otherwise the preview resolves stable online. Review before repeating with
+`--apply`. An installed Foundation copy keeps its revision until an explicit update.
+Codex reads the shared copy. The Claude option creates local links. Git tracking is independent.
+
+A project answer can override either preference. Adoption skips license creation unless explicitly
+requested. Preset upgrades preserve the previous project license. Review existing text separately,
+especially when switching away from MIT. Foundation does not remove existing license files.
+
 ## Build a personal skill catalogue
 
 Use one repository such as `my-foundation` to version the tools you want to reuse.
@@ -289,7 +308,7 @@ When local and team edits touch different lines of a Markdown page, try
 page exactly, Git cannot merge it cleanly, or a proposal is pending, use the manual workflow below.
 
 After updating, run `project-foundation skills sync` to review new requirements.
-Repeat with `--apply` to install them locally. To include Foundation itself, separately
+Repeat with `--apply` to install them locally. If the preset omits Foundation and you want it, separately
 preview `project-foundation skills add project-foundation`. Add `--agent claude-code`
 to either command for project-local Claude links. In Python projects, activate the
 project environment before pushing so the hook can find Ruff and pytest.

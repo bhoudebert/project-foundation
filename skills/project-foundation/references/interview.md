@@ -16,11 +16,12 @@ A Git author name alone does not establish a GitHub handle.
 | Public or private repository, and CodeQL | public: CodeQL on; private: off | `codeql`. Code scanning is free on a public repository. On a **private** one it needs GitHub Code Security (paid, and not offered to every account type); without it the generated workflow fails its upload and every pull request has a red check. Ask, and if the repository is private ask whether they have Code Security. `gh repo view OWNER/REPO --json isPrivate` can answer the first part. |
 | Do agents open pull requests themselves | yes | `agent_opens_prs`. Yes: an agent commits on a branch, pushes the branch, runs `gh pr create` and reports the URL. No: it stops after the commit and tells the user. It never pushes the default branch or merges either way. |
 | Commit the installed skill into the repository | yes | `skill_in_repo`. Yes: `.agents/skills/` and `.claude/skills/` stay tracked, so every contributor and agent has the rules and the `upgrade` tooling, and a skill update is a change of its own (own branch and pull request). No: both folders are added to `.gitignore` and each contributor installs the skill (`npx skills add`). `skills-lock.json` stays tracked either way. |
+| Install a project copy of Foundation | opt-in | `install_foundation` adds it to explicit skills sync. Summarize a preset choice without asking again. |
 | Nix dev shell (`flake.nix`, `.envrc`) | no | `nix`. Yes when the user uses Nix: a shell with the toolchains of every component plus `git`, `gh`, `jq`; direnv loads it. Run `nix flake lock` once afterwards (needs the network) and commit `flake.lock`. |
 | Release automation (release-please) | yes | `release_please`. Uses the built-in GitHub token by default (see `github-settings.md`). |
 | Spec-driven (openspec + spec-drift reviewer) | no | Only for one component at the root, best with a TypeScript/JavaScript layout. See `spec-driven.md`. |
 | Attribution trailers in commits and PRs | none allowed | `no_attribution: true` writes the rule into AGENTS.md, CONTRIBUTING and the Copilot digest. |
-| Licence | MIT | Only MIT text is generated; for another licence set `license` to its name and add the file by hand. |
+| Licence | MIT | Use the preset license for new projects unless overridden. Preserve existing licensing. Only MIT text is generated; for another licence set `license` to its name and add the file by hand. |
 | Default branch | `main` | |
 | Runtime versions | from the profile | Node 24, Java 21, Rust stable, Python 3.13, Go stable. Prefer what the project already uses. |
 

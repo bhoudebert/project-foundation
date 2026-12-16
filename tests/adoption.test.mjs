@@ -448,3 +448,15 @@ test("repeat an approved profile migration only for the identical snapshot", asy
   await assert.rejects(migrate(), /must match/);
   assert.deepEqual([read(PROVENANCE), read("AGENTS.md")], saved);
 });
+
+test("audit explains customized files separately from optional recommendations", async t => {
+  const { run, config, preset, publish, write } = setup(t);
+  publish("1.0.0", { skills: { recommended: ["pdf"] } });
+  await run("init", "--config", config, "--preset", preset);
+  assert.equal((await run("audit")).code, 0);
+  write("AGENTS.md", "Project conventions");
+  const { code, lines } = await run("audit");
+  assert.equal(code, 1);
+  assert.ok(lines.includes("Exit 1: 1 file to review"));
+  assert.ok(lines.some(line => line.includes("do not affect the exit code")));
+});

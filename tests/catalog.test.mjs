@@ -218,3 +218,26 @@ test("doctor and isolated Foundation update respect pins, local edits and repeat
   writeFileSync(path.join(root, ".agents/skills", id, "SKILL.md"), "mine");
   assert.throws(() => update(true), /clean, locked/);
 });
+
+test("sync includes the stable project copy only on opt-in and restores its lock offline", t => {
+  const { root, lock, out, logs } = setup(t);
+  const sha = "c".repeat(40);
+  let queries = 0;
+  const sync = installFoundation => skillsCommand(root, undefined, ["sync"], { installFoundation }, out,
+    () => assert.fail("preview must not install"), channel => {
+      assert.equal(channel, "stable");
+      queries++;
+      return sha;
+    });
+  sync(false);
+  assert.equal(queries, 0);
+  sync(true);
+  assert.equal(queries, 1);
+  assert.ok(logs.at(-2).includes("bhoudebert/project-foundation@" + sha));
+  save(lock, { version: 2, skills: { "project-foundation": {
+    sourceType: "github", source: "bhoudebert/project-foundation", commit: sha,
+  } } });
+  sync(true);
+  assert.equal(queries, 1);
+  assert.ok(logs.at(-2).includes("bhoudebert/project-foundation@" + sha));
+});

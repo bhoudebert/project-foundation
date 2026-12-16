@@ -25,7 +25,13 @@ revision. Offline, use `version --json` and disclose that freshness is unverifie
 switch channels or replace an installation. Stable is the default for new installs and updates.
 Use `--channel main` only when requested, including on both preview and apply.
 
-When a project copy is requested but missing, preview `skills add project-foundation`.
+If the effective `install_foundation` answer is true, include the project copy in the sync
+preview and initial summary. Use the same approval for the requested installation. Do not ask again
+or run a separate add. For Claude Code, include `--agent claude-code` on preview and apply unless
+the user opts out. Codex already reads the shared path. Never write personal settings.
+`skill_in_repo` controls tracking independently. Honor an explicit false installation choice.
+
+Without sync opt-in, when a project copy is requested but missing, preview `skills add project-foundation`.
 For an update, preview `skills update project-foundation`, then use `--apply` only when requested.
 Preview major changes before asking for approval of the exact target and audience.
 Only after approval pass `--accept-major X.Y.Z --apply`. Resolve pending proposals first.
@@ -174,6 +180,10 @@ without another round. Pause on unexpected changes. Use the same preset and prof
 
 ### 3. Write the answers file and preview
 
+Before rendering, align `test_dir` and `test_globs` with the chosen layout, including colocated
+tests (for example `src` and `src/**/*.test.ts,src/**/*.test.tsx`). Scope formatters to owned
+source and configuration files to avoid unrelated rewrites of generated Markdown and workflows.
+
 Write `answers.json` outside the repository. Include explicit overrides and project-specific facts.
 Append `--preset <source>` and any selected `--preset-profile <name>` to both commands when applicable.
 
@@ -231,7 +241,11 @@ git commit --allow-empty -m "chore: x" -m "Co-Authored-By: Someone <a@b.c>"   # 
 
 A fresh repository may have no `user.name`/`user.email`: set a local identity for these commits rather than a global one.
 
-Parse the workflows if you can (`actionlint`, or any YAML parser), and run the skill's own checks when you change a template
+Use `audit --json` to distinguish review files from violations. Report customizations separately.
+Missing recommended skills alone never cause exit 1. Never auto-accept differences to silence a review.
+For workflow checks prefer installed tools. If actionlint is unavailable, try an existing local YAML
+parser and label this as syntax-only. Respect denied downloads and disclose any validation gaps.
+Run the skill's own checks when you change a template
 (`npm test` in the skills repository). Report what you ran and what you did not.
 
 ### 7. Hand over what only the owner can do
